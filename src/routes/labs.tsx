@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { LAB_META, LabSwitch } from "@/components/labs/lab-switch";
+import { LAB_META } from "@/components/labs/lab-meta";
+import { LabSwitch } from "@/components/labs/lab-switch";
 import { cn } from "@/lib/utils";
 import type { LabId } from "@/lib/curriculum";
 
