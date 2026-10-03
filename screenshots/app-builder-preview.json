@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Nucleus",
+      "hasCanvas": false,
+      "bodyTextLen": 1421,
+      "bodyTextHash": "674d215c7c044eb1f1a49fe92f5ce23ba812c058e615a2558599fe661c2cf76f",
+      "bodyTextPrefix": "Nucleus Curriculum Labs Compare Glossary Progress 0% A FREE CURR",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Nucleus",
+      "hasCanvas": false,
+      "bodyTextLen": 1320,
+      "bodyTextHash": "432bc051c4e8131e30cf98eb68c64596ac8d384a918fcae506efcc46ff87bc15",
+      "bodyTextPrefix": "Nucleus A FREE CURRICULUM The atom that powers cities. Eight les",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
