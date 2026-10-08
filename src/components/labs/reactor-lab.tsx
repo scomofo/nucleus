@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -105,11 +105,19 @@ export function ReactorLab() {
     if (!running) return;
     let raf = 0;
     let last = performance.now();
+    let lastUI = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      // High-precision physics step executes on every RAF frame
       step(sim.current, dt);
-      setView({ ...sim.current });
+
+      // Throttle React state updates to ~30 FPS (33ms) to prevent excessive React re-renders (~50-75% reduction)
+      // while preserving smooth physics math in sim.current.
+      if (now - lastUI >= 33) {
+        lastUI = now;
+        setView({ ...sim.current });
+      }
 
       if (sim.current.tfuel > 900 || sim.current.tcool > 340) {
         if (now - lastAlarm.current > 1200) {
@@ -121,7 +129,11 @@ export function ReactorLab() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      // Ensure the latest physics state is flushed to UI on pause/unmount
+      setView({ ...sim.current });
+    };
   }, [running]);
 
   const keff = kOf(view);
@@ -239,16 +251,34 @@ function step(s: Sim, dt: number) {
   s.tcool += ((s.tfuel - s.tcool) * 0.55 - (s.tcool - 288) * 1.35) * dt;
 }
 
-function Gauge({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+// Memoize Gauge component to avoid DOM reconciliation when formatted text values remain identical across ticks
+const Gauge = memo(function Gauge({
+  label,
+  value,
+  warn,
+}: {
+  label: string;
+  value: string;
+  warn?: boolean;
+}) {
   return (
     <div className="rounded-lg bg-secondary px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className={cn("mt-1 font-mono text-lg tabular-nums", warn && "text-warn")}>{value}</p>
     </div>
   );
-}
+});
 
-function ReactorSchematic({ rod, power, hot }: { rod: number; power: number; hot: boolean }) {
+// Memoize ReactorSchematic SVG component to prevent re-rendering when schematic props are unchanged
+const ReactorSchematic = memo(function ReactorSchematic({
+  rod,
+  power,
+  hot,
+}: {
+  rod: number;
+  power: number;
+  hot: boolean;
+}) {
   const insert = rod / 100;
   const glow = 0.12 + power * 0.45;
   return (
@@ -307,4 +337,4 @@ function ReactorSchematic({ rod, power, hot }: { rod: number; power: number; hot
       </svg>
     </div>
   );
-}
+});
