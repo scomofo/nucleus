@@ -1,7 +1,88 @@
 import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
+
+class ReactorAudio {
+  private ctx: AudioContext | null = null;
+  private muted = false;
+
+  constructor() {}
+
+  public toggleMute(): boolean {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  private initCtx() {
+    if (this.muted) return null;
+    if (!this.ctx && typeof window !== "undefined") {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  public playScram() {
+    const ctx = this.initCtx();
+    if (!ctx || this.muted) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.35);
+
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } catch {
+      // Audio context error fallback
+    }
+  }
+
+  public playAlarm() {
+    const ctx = this.initCtx();
+    if (!ctx || this.muted) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.setValueAtTime(660, now + 0.1);
+
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } catch {
+      // Audio context error fallback
+    }
+  }
+}
+
+const audio = new ReactorAudio();
 
 type Sim = {
   n: number;
@@ -17,6 +98,8 @@ export function ReactorLab() {
   const sim = useRef<Sim>({ ...INITIAL });
   const [view, setView] = useState<Sim>({ ...INITIAL });
   const [running, setRunning] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const lastAlarm = useRef<number>(0);
 
   useEffect(() => {
     if (!running) return;
@@ -27,6 +110,14 @@ export function ReactorLab() {
       last = now;
       step(sim.current, dt);
       setView({ ...sim.current });
+
+      if (sim.current.tfuel > 900 || sim.current.tcool > 340) {
+        if (now - lastAlarm.current > 1200) {
+          lastAlarm.current = now;
+          audio.playAlarm();
+        }
+      }
+
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -84,6 +175,7 @@ export function ReactorLab() {
           <Button
             variant="outline"
             onClick={() => {
+              audio.playScram();
               sim.current.scram = true;
               sim.current.rod = 100;
             }}
@@ -101,6 +193,17 @@ export function ReactorLab() {
           </Button>
           <Button variant="ghost" onClick={() => setRunning((r) => !r)}>
             {running ? "Pause" : "Run"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            title={muted ? "Unmute audio" : "Mute audio"}
+            onClick={() => {
+              const res = audio.toggleMute();
+              setMuted(res);
+            }}
+          >
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
           </Button>
         </div>
         {warn ? (
