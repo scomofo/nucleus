@@ -39,65 +39,134 @@ export function AtomLab() {
   const shells = useMemo(() => electronShells(z), [z]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-      <AtomPicture z={z} n={n} shells={shells} />
-      <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
+      <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <AtomPicture z={z} n={n} shells={shells} />
+        <div className="flex flex-col gap-6">
+          <div>
+            <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
+              Nucleus builder
+            </p>
+            <p className="mt-2 font-display text-4xl font-medium tracking-tight">
+              {el.symbol}
+              <span className="ml-2 align-super font-sans text-base text-muted-foreground">{a}</span>
+            </p>
+            <p className="text-muted-foreground">{el.name}</p>
+            <p className="mt-3 font-mono text-sm tabular-nums text-foreground">
+              Z {z} · N {n} · A {a}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {note ?? stability(z, n)}
+            </p>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 flex justify-between text-sm">
+              Protons (element)
+              <span className="font-mono tabular-nums text-muted-foreground">{z}</span>
+            </span>
+            <Slider min={1} max={92} step={1} value={[z]} onValueChange={(v) => setZ(v[0] ?? 1)} />
+          </label>
+          <label className="block">
+            <span className="mb-1 flex justify-between text-sm">
+              Neutrons
+              <span className="font-mono tabular-nums text-muted-foreground">{n}</span>
+            </span>
+            <Slider min={0} max={160} step={1} value={[n]} onValueChange={(v) => setN(v[0] ?? 0)} />
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: "C-12", zz: 6, nn: 6 },
+              { label: "Fe-56", zz: 26, nn: 30 },
+              { label: "I-131", zz: 53, nn: 78 },
+              { label: "U-235", zz: 92, nn: 143 },
+              { label: "U-238", zz: 92, nn: 146 },
+            ].map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => {
+                  setZ(s.zz);
+                  setN(s.nn);
+                }}
+                className={cn(
+                  "h-9 rounded-full px-3 text-xs font-medium shadow-border-hover hover:bg-accent",
+                  z === s.zz && n === s.nn && "bg-primary text-primary-foreground shadow-none",
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <NuclideChart selectedZ={z} selectedN={n} onSelect={(zz, nn) => { setZ(zz); setN(nn); }} />
+    </div>
+  );
+}
+
+function NuclideChart({
+  selectedZ,
+  selectedN,
+  onSelect: _onSelect,
+}: {
+  selectedZ: number;
+  selectedN: number;
+  onSelect: (z: number, n: number) => void;
+}) {
+  const points = useMemo(() => {
+    const list = [];
+    for (let curZ = 1; curZ <= 92; curZ += 2) {
+      const stableN = stableNeutrons(curZ);
+      list.push({ z: curZ, n: stableN });
+    }
+    return list;
+  }, []);
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-            Nucleus builder
-          </p>
-          <p className="mt-2 font-display text-4xl font-medium tracking-tight">
-            {el.symbol}
-            <span className="ml-2 align-super font-sans text-base text-muted-foreground">{a}</span>
-          </p>
-          <p className="text-muted-foreground">{el.name}</p>
-          <p className="mt-3 font-mono text-sm tabular-nums text-foreground">
-            Z {z} · N {n} · A {a}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {note ?? stability(z, n)}
+          <h3 className="font-display text-base font-medium">Chart of Nuclides (Valley of Stability)</h3>
+          <p className="text-xs text-muted-foreground">
+            Light elements prefer N = Z; heavier nuclei require extra neutrons (N &gt; Z) to counter electrostatic repulsion.
           </p>
         </div>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          Selected: Z={selectedZ}, N={selectedN}
+        </span>
+      </div>
 
-        <label className="block">
-          <span className="mb-1 flex justify-between text-sm">
-            Protons (element)
-            <span className="font-mono tabular-nums text-muted-foreground">{z}</span>
-          </span>
-          <Slider min={1} max={92} step={1} value={[z]} onValueChange={(v) => setZ(v[0] ?? 1)} />
-        </label>
-        <label className="block">
-          <span className="mb-1 flex justify-between text-sm">
-            Neutrons
-            <span className="font-mono tabular-nums text-muted-foreground">{n}</span>
-          </span>
-          <Slider min={0} max={160} step={1} value={[n]} onValueChange={(v) => setN(v[0] ?? 0)} />
-        </label>
+      <div className="relative h-48 w-full overflow-hidden rounded-lg bg-secondary/40 p-2">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
+          {/* Reference line N = Z */}
+          <line x1="0" y1="100" x2="60" y2="40" stroke="currentColor" strokeOpacity="0.15" strokeDasharray="2,2" strokeWidth="0.5" />
 
-        <div className="flex flex-wrap gap-2">
-          {[
-            { label: "C-12", zz: 6, nn: 6 },
-            { label: "Fe-56", zz: 26, nn: 30 },
-            { label: "I-131", zz: 53, nn: 78 },
-            { label: "U-235", zz: 92, nn: 143 },
-            { label: "U-238", zz: 92, nn: 146 },
-          ].map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => {
-                setZ(s.zz);
-                setN(s.nn);
-              }}
-              className={cn(
-                "h-9 rounded-full px-3 text-xs font-medium shadow-border-hover hover:bg-accent",
-                z === s.zz && n === s.nn && "bg-primary text-primary-foreground shadow-none",
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+          {/* Valley of stability path */}
+          <polyline
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeWidth="1.5"
+            strokeOpacity="0.6"
+            points={points.map((p) => `${(p.z / 92) * 100},${100 - (p.n / 160) * 100}`).join(" ")}
+          />
+
+          {/* Current Selection Marker */}
+          <circle
+            cx={(selectedZ / 92) * 100}
+            cy={100 - (selectedN / 160) * 100}
+            r="3"
+            fill="var(--color-primary)"
+            stroke="var(--color-card)"
+            strokeWidth="0.8"
+            className="animate-pulse"
+          />
+        </svg>
+
+        <div className="absolute bottom-1 left-2 text-[10px] text-muted-foreground">Protons (Z = 1..92) →</div>
+        <div className="absolute top-2 left-2 text-[10px] text-muted-foreground">↑ Neutrons (N = 0..160)</div>
       </div>
     </div>
   );
