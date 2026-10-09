@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { elementAt } from "@/lib/curriculum";
 import { cn } from "@/lib/utils";
@@ -107,7 +107,9 @@ export function AtomLab() {
   );
 }
 
-function NuclideChart({
+// Memoize NuclideChart to avoid VDOM re-reconciliation of static SVG elements on slider drags,
+// and pre-compute the polyline string once rather than re-formatting 46 coordinate pairs on every render tick.
+const NuclideChart = memo(function NuclideChart({
   selectedZ,
   selectedN,
   onSelect: _onSelect,
@@ -116,13 +118,13 @@ function NuclideChart({
   selectedN: number;
   onSelect: (z: number, n: number) => void;
 }) {
-  const points = useMemo(() => {
-    const list = [];
+  const pointsString = useMemo(() => {
+    const list: string[] = [];
     for (let curZ = 1; curZ <= 92; curZ += 2) {
       const stableN = stableNeutrons(curZ);
-      list.push({ z: curZ, n: stableN });
+      list.push(`${(curZ / 92) * 100},${100 - (stableN / 160) * 100}`);
     }
-    return list;
+    return list.join(" ");
   }, []);
 
   return (
@@ -150,7 +152,7 @@ function NuclideChart({
             stroke="var(--color-primary)"
             strokeWidth="1.5"
             strokeOpacity="0.6"
-            points={points.map((p) => `${(p.z / 92) * 100},${100 - (p.n / 160) * 100}`).join(" ")}
+            points={pointsString}
           />
 
           {/* Current Selection Marker */}
@@ -170,7 +172,7 @@ function NuclideChart({
       </div>
     </div>
   );
-}
+});
 
 function electronShells(z: number) {
   if (z <= 2) return [Math.min(2, z)];
@@ -179,7 +181,8 @@ function electronShells(z: number) {
   return [2, 8, 8, 8];
 }
 
-function AtomPicture({ z, n, shells }: { z: number; n: number; shells: number[] }) {
+// Memoize AtomPicture to eliminate redundant re-renders when parent state updates unchanged props.
+const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: number; shells: number[] }) {
   const protons = Math.min(z, 14);
   const neutrons = Math.min(n, 16);
   return (
@@ -238,4 +241,4 @@ function AtomPicture({ z, n, shells }: { z: number; n: number; shells: number[] 
       </p>
     </div>
   );
-}
+});
