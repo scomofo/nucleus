@@ -9,8 +9,12 @@ export function FissionLab() {
   const [neutrons, setNeutrons] = useState(3);
   const [delayed, setDelayed] = useState(0);
   const [energyMeV, setEnergyMeV] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const [chain, setChain] = useState(0);
   const tRef = useRef(0);
   const [flash, setFlash] = useState(false);
+  const autoRef = useRef(false);
+  autoRef.current = auto;
 
   useEffect(() => {
     if (phase === "idle" || phase === "split") return;
@@ -29,7 +33,7 @@ export function FissionLab() {
         setFlash(true);
         labAudio.fissionTick();
         setPhase("split");
-        // Animate energy tally
+        setChain((c) => c + 1);
         let e = 0;
         const target = 195 + Math.floor(Math.random() * 10);
         const step = () => {
@@ -42,7 +46,6 @@ export function FissionLab() {
           requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
-        // Delayed neutron trickle
         setTimeout(() => setDelayed(1), 900);
         setTimeout(() => setDelayed(2), 1600);
         setTimeout(() => setFlash(false), 450);
@@ -53,6 +56,16 @@ export function FissionLab() {
     return () => cancelAnimationFrame(raf);
   }, [phase]);
 
+  // Auto-replay: after split settles, fire again
+  useEffect(() => {
+    if (phase !== "split" || !auto) return;
+    const t = window.setTimeout(() => {
+      if (!autoRef.current) return;
+      fire();
+    }, 2800);
+    return () => window.clearTimeout(t);
+  }, [phase, auto]);
+
   function fire() {
     tRef.current = 0;
     setNeutrons(2 + Math.floor(Math.random() * 2));
@@ -61,6 +74,16 @@ export function FissionLab() {
     setFlash(false);
     labAudio.click();
     setPhase("approach");
+  }
+
+  function reset() {
+    tRef.current = 0;
+    setFlash(false);
+    setDelayed(0);
+    setEnergyMeV(0);
+    setAuto(false);
+    setChain(0);
+    setPhase("idle");
   }
 
   const caption =
@@ -99,6 +122,12 @@ export function FissionLab() {
           <text x="24" y="36" fill="var(--color-muted-foreground)" fontSize="12" fontFamily="var(--font-mono)">
             {phase === "split" ? "Kr-92 + Ba-141 + n + γ" : "U-235"}
           </text>
+
+          {chain > 0 && (
+            <text x="616" y="36" textAnchor="end" fill="var(--color-muted-foreground)" fontSize="11" fontFamily="var(--font-mono)">
+              chain ×{chain}
+            </text>
+          )}
 
           {flash && (
             <>
@@ -140,22 +169,23 @@ export function FissionLab() {
         </svg>
       </div>
 
-      <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{caption}</p>
+      <p className="lab-caption">{caption}</p>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={fire} disabled={phase === "approach" || phase === "excited"}>
           Fire a slow neutron
         </Button>
         <Button
-          variant="ghost"
+          variant={auto ? "secondary" : "outline"}
           onClick={() => {
-            tRef.current = 0;
-            setFlash(false);
-            setDelayed(0);
-            setEnergyMeV(0);
-            setPhase("idle");
+            const next = !auto;
+            setAuto(next);
+            if (next && (phase === "idle" || phase === "split")) fire();
           }}
         >
+          {auto ? "Stop auto" : "Auto-replay"}
+        </Button>
+        <Button variant="ghost" onClick={reset}>
           Reset
         </Button>
         {phase === "split" && (
@@ -240,11 +270,9 @@ function Fragments({ n, delayed }: { n: number; delayed: number }) {
           </circle>
         );
       })}
-      {/* Delayed neutrons appear later near fragments */}
       {delayed >= 1 && (
         <circle cx="150" cy="90" r="4.5" fill="var(--color-warn)" opacity="0.9">
           <animate attributeName="cy" values="90;60" dur="1.2s" repeatCount="indefinite" />
-          <title>delayed neutron</title>
         </circle>
       )}
       {delayed >= 2 && (
