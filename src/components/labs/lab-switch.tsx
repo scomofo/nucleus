@@ -9,11 +9,12 @@ export type LabSearch = {
   rod?: number;
   z?: number;
   n?: number;
+  iso?: string;
 };
 
 export function LabSwitch({ id, search }: { id: LabId; search?: LabSearch }) {
   if (id === "atom") return <AtomLab initialZ={search?.z} initialN={search?.n} />;
-  if (id === "halflife") return <HalfLifeLab />;
+  if (id === "halflife") return <HalfLifeLab initialIso={search?.iso} />;
   if (id === "fission") return <FissionLab />;
   return <ReactorLab initialRod={search?.rod} />;
 }
