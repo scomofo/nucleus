@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -63,6 +64,26 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
   const [running, setRunning] = useState(true);
   const [muted, setMuted] = useState(false);
   const lastAlarm = useRef(0);
+  const navigate = useNavigate({ from: "/labs" });
+  const rodRounded = Math.round(view.rod);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          lab: "reactor",
+          rod: rodRounded,
+          z: undefined,
+          n: undefined,
+          iso: undefined,
+        }),
+        replace: true,
+      });
+    }, 220);
+    return () => window.clearTimeout(t);
+  }, [rodRounded, navigate]);
+
   useEffect(() => {
     if (!running) return;
     let raf = 0; let last = performance.now(); let lastUI = performance.now();
@@ -97,7 +118,7 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
       <div className="flex flex-col gap-4 sm:gap-5">
         <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">Control room</p>
         <p className="text-sm leading-relaxed text-muted-foreground">Pull rods out to raise reactivity. Fuel Doppler and coolant density push back. A scram dumps the rods in.</p>
-        <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{caption}</p>
+        <p className="lab-caption">{caption}</p>
         <div className="grid grid-cols-2 gap-3">
           <Gauge label="Power" value={`${powerPct.toFixed(0)}%`} warn={powerPct > TRIP.power} />
           <Gauge label="k-eff" value={keff.toFixed(4)} warn={keff > TRIP.keff} />
