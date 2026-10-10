@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { LabId } from "@/lib/curriculum";
 
 const LAB_IDS: LabId[] = ["atom", "halflife", "fission", "reactor"];
+const ISO_IDS = ["i131", "cs137", "c14", "pu239", "u235", "u238"] as const;
 
 const TIPS: Record<LabId, string> = {
   atom: "Drag protons and neutrons, or jump to a featured nuclide. The glow tracks stability.",
@@ -26,12 +27,18 @@ function parseNum(v: unknown, min: number, max: number, fallback?: number) {
   return Math.min(max, Math.max(min, n));
 }
 
+function parseIso(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  return (ISO_IDS as readonly string[]).includes(v) ? v : undefined;
+}
+
 export const Route = createFileRoute("/labs")({
   validateSearch: (s: Record<string, unknown>) => ({
     lab: parseLab(s.lab),
     rod: parseNum(s.rod, 0, 100),
     z: parseNum(s.z, 1, 92),
     n: parseNum(s.n, 0, 160),
+    iso: parseIso(s.iso),
   }),
   component: LabsPage,
 });
@@ -46,12 +53,11 @@ function LabsPage() {
   function setId(next: LabId) {
     navigate({
       search: (prev) => ({
-        ...prev,
         lab: next,
-        // drop params that don't apply to the next lab
         rod: next === "reactor" ? prev.rod : undefined,
         z: next === "atom" ? prev.z : undefined,
         n: next === "atom" ? prev.n : undefined,
+        iso: next === "halflife" ? prev.iso : undefined,
       }),
     });
   }
@@ -62,7 +68,6 @@ function LabsPage() {
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
-      // fallback: select via prompt
       window.prompt("Copy link", url);
     }
   }
@@ -73,7 +78,6 @@ function LabsPage() {
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  // 1–4 keyboard shortcuts for labs
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
