@@ -142,6 +142,7 @@ export function ReactorLab() {
         hot={warn}
         tcool={view.tcool}
         tfuel={view.tfuel}
+        scram={view.scram}
       />
       <div className="flex flex-col gap-5">
         <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
@@ -268,131 +269,189 @@ const ReactorSchematic = memo(function ReactorSchematic({
   hot,
   tcool,
   tfuel,
+  scram,
 }: {
   rod: number;
   power: number;
   hot: boolean;
   tcool: number;
   tfuel: number;
+  scram: boolean;
 }) {
   const insert = rod / 100;
   const glow = 0.14 + power * 0.55;
   const coolHue = tcool > 320 ? "var(--color-warn)" : "var(--color-primary)";
   const coreColor = tfuel > 850 ? "var(--color-warn)" : "var(--color-primary)";
 
-  // Steam bubbles
   const steams = useMemo(
     () =>
-      Array.from({ length: Math.min(8, Math.floor(power * 10) + 2) }, (_, i) => ({
-        x: 90 + (i % 5) * 28 + (i % 2) * 6,
-        delay: (i * 0.35) % 2.4,
-        dur: 1.8 + (i % 3) * 0.4,
+      Array.from({ length: Math.min(10, Math.floor(power * 12) + 3) }, (_, i) => ({
+        x: 78 + (i % 6) * 24 + (i % 3) * 4,
+        delay: (i * 0.28) % 2.6,
+        dur: 1.6 + (i % 4) * 0.35,
       })),
     [power],
   );
 
-  // Neutron flux dots inside core
   const neutrons = useMemo(
     () =>
-      Array.from({ length: Math.min(12, Math.floor(power * 14) + 3) }, (_, i) => ({
-        x: 80 + (i * 17) % 140,
-        y: 110 + ((i * 23) % 150),
-        delay: (i * 0.22) % 1.8,
-        nx: (Math.random() - 0.5) * 30,
-        ny: (Math.random() - 0.5) * 40,
+      Array.from({ length: Math.min(16, Math.floor(power * 16) + 4) }, (_, i) => ({
+        x: 76 + (i * 13) % 148,
+        y: 105 + ((i * 19) % 160),
+        delay: (i * 0.18) % 2,
+        nx: ((i * 7) % 20) - 10,
+        ny: ((i * 11) % 28) - 14,
       })),
     [power],
   );
+
+  // Fuel assembly cells
+  const fuelCells = useMemo(() => {
+    const cells: { x: number; y: number }[] = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 6; col++) {
+        cells.push({ x: 78 + col * 24, y: 108 + row * 32 });
+      }
+    }
+    return cells;
+  }, []);
 
   return (
     <div className="rounded-xl bg-card p-3 shadow-border">
-      <svg viewBox="0 0 360 420" className="h-auto w-full">
+      <svg viewBox="0 0 380 440" className="h-auto w-full">
         <defs>
           <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor={coreColor} stopOpacity={glow} />
             <stop offset="100%" stopColor={coreColor} stopOpacity="0" />
           </radialGradient>
           <linearGradient id="coolantGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={coolHue} stopOpacity="0.55" />
-            <stop offset="100%" stopColor={coolHue} stopOpacity="0.15" />
+            <stop offset="0%" stopColor={coolHue} stopOpacity="0.6" />
+            <stop offset="100%" stopColor={coolHue} stopOpacity="0.18" />
+          </linearGradient>
+          <linearGradient id="secondaryGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0.1" />
           </linearGradient>
         </defs>
 
+        {/* Warning lights */}
+        <g>
+          <circle cx="28" cy="50" r="5" fill={hot ? "var(--color-warn)" : "var(--color-border)"} opacity={hot ? 1 : 0.4}>
+            {hot && (
+              <animate attributeName="opacity" values="1;0.3;1" dur="0.7s" repeatCount="indefinite" />
+            )}
+          </circle>
+          <circle cx="28" cy="68" r="5" fill={scram ? "var(--color-destructive)" : "var(--color-border)"} opacity={scram ? 1 : 0.4}>
+            {scram && (
+              <animate attributeName="opacity" values="1;0.25;1" dur="0.45s" repeatCount="indefinite" />
+            )}
+          </circle>
+          <text x="38" y="53" fill="var(--color-muted-foreground)" fontSize="8">
+            TEMP
+          </text>
+          <text x="38" y="71" fill="var(--color-muted-foreground)" fontSize="8">
+            SCRAM
+          </text>
+        </g>
+
         {/* Pressure vessel */}
-        <rect x="48" y="36" width="200" height="300" rx="16" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="1" />
-        <text x="52" y="30" fill="var(--color-muted-foreground)" fontSize="9">
+        <rect
+          x="58"
+          y="40"
+          width="200"
+          height="300"
+          rx="16"
+          fill="var(--color-secondary)"
+          stroke="var(--color-border)"
+          strokeWidth="1.2"
+        />
+        <text x="62" y="34" fill="var(--color-muted-foreground)" fontSize="9">
           pressure vessel
         </text>
 
         {/* Core glow */}
         <ellipse
-          cx="148"
-          cy="188"
-          rx="90"
-          ry="110"
+          cx="158"
+          cy="190"
+          rx="92"
+          ry="112"
           fill="url(#coreGlow)"
           className="core-pulse"
           style={{ "--glow-base": glow } as React.CSSProperties}
         />
 
         {/* Core region */}
-        <rect
-          x="64"
-          y="88"
-          width="168"
-          height="200"
-          rx="8"
-          fill={coreColor}
-          opacity={glow * 0.5}
-        />
+        <rect x="74" y="96" width="168" height="200" rx="8" fill={coreColor} opacity={glow * 0.45} />
 
-        <text x="78" y="78" fill="var(--color-muted-foreground)" fontSize="11">
+        {/* Fuel assembly grid */}
+        {fuelCells.map((c, i) => (
+          <rect
+            key={i}
+            x={c.x}
+            y={c.y}
+            width="18"
+            height="26"
+            rx="2"
+            fill="var(--color-foreground)"
+            opacity={0.08 + power * 0.12}
+          >
+            <animate
+              attributeName="opacity"
+              values={`${0.08 + power * 0.1};${0.14 + power * 0.18};${0.08 + power * 0.1}`}
+              dur={`${2.2 + (i % 5) * 0.25}s`}
+              begin={`${(i % 7) * 0.15}s`}
+              repeatCount="indefinite"
+            />
+          </rect>
+        ))}
+
+        <text x="88" y="86" fill="var(--color-muted-foreground)" fontSize="11">
           core
         </text>
 
         {/* Neutron flux */}
         {neutrons.map((n, i) => (
-          <circle
-            key={i}
-            cx={n.x}
-            cy={n.y}
-            r="1.8"
-            fill="var(--color-foreground)"
-            opacity="0.5"
-          >
+          <circle key={i} cx={n.x} cy={n.y} r="1.6" fill="var(--color-foreground)" opacity="0.45">
             <animate
               attributeName="opacity"
-              values="0;0.7;0"
-              dur={`${1.4 + (i % 3) * 0.3}s`}
+              values="0;0.65;0"
+              dur={`${1.3 + (i % 3) * 0.28}s`}
               begin={`${n.delay}s`}
               repeatCount="indefinite"
             />
             <animate
               attributeName="cx"
               values={`${n.x};${n.x + n.nx};${n.x}`}
-              dur={`${2 + (i % 4) * 0.4}s`}
+              dur={`${1.9 + (i % 4) * 0.35}s`}
               begin={`${n.delay}s`}
               repeatCount="indefinite"
             />
             <animate
               attributeName="cy"
               values={`${n.y};${n.y + n.ny};${n.y}`}
-              dur={`${2.2 + (i % 3) * 0.35}s`}
+              dur={`${2.1 + (i % 3) * 0.3}s`}
               begin={`${n.delay}s`}
               repeatCount="indefinite"
             />
           </circle>
         ))}
 
-        {/* Control rods + drive mechanisms */}
+        {/* Control rods + drives */}
         {[0, 1, 2, 3, 4].map((i) => {
-          const x = 84 + i * 30;
-          const y = 88 + insert * 150;
+          const x = 94 + i * 28;
+          const y = 96 + insert * 155;
           return (
             <g key={i}>
-              {/* Drive at top */}
-              <rect x={x - 2} y="42" width="14" height="10" rx="2" fill="var(--color-muted-foreground)" opacity="0.5" />
-              <line x1={x + 5} y1="52" x2={x + 5} y2={y} stroke="var(--color-muted-foreground)" strokeWidth="1" strokeOpacity="0.35" />
+              <rect x={x - 3} y="46" width="16" height="12" rx="2" fill="var(--color-muted-foreground)" opacity="0.55" />
+              <line
+                x1={x + 5}
+                y1="58"
+                x2={x + 5}
+                y2={y}
+                stroke="var(--color-muted-foreground)"
+                strokeWidth="1.2"
+                strokeOpacity="0.4"
+              />
               <rect
                 x={x}
                 y={y}
@@ -400,86 +459,162 @@ const ReactorSchematic = memo(function ReactorSchematic({
                 height="200"
                 rx="2"
                 fill="var(--color-foreground)"
-                opacity="0.88"
+                opacity="0.9"
+                style={{ transition: "y 0.28s ease-out" }}
               />
-              <rect x={x} y={y} width="10" height="6" rx="1" fill="var(--color-primary)" opacity="0.65" />
+              <rect x={x} y={y} width="10" height="7" rx="1.5" fill="var(--color-primary)" opacity="0.7" />
             </g>
           );
         })}
 
-        {/* Steam bubbles rising from core top */}
+        {/* Steam bubbles */}
         {steams.map((s, i) => (
-          <circle key={i} cx={s.x} cy="95" r="3" fill="var(--color-primary)" opacity="0.35">
-            <animate
-              attributeName="cy"
-              values="100;55"
-              dur={`${s.dur}s`}
-              begin={`${s.delay}s`}
-              repeatCount="indefinite"
-            />
-            <animate
-              attributeName="opacity"
-              values="0.4;0.25;0"
-              dur={`${s.dur}s`}
-              begin={`${s.delay}s`}
-              repeatCount="indefinite"
-            />
-            <animate
-              attributeName="r"
-              values="2;4;3"
-              dur={`${s.dur}s`}
-              begin={`${s.delay}s`}
-              repeatCount="indefinite"
-            />
+          <circle key={i} cx={s.x} cy="100" r="2.5" fill="var(--color-primary)" opacity="0.3">
+            <animate attributeName="cy" values="105;48" dur={`${s.dur}s`} begin={`${s.delay}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.45;0.2;0" dur={`${s.dur}s`} begin={`${s.delay}s`} repeatCount="indefinite" />
+            <animate attributeName="r" values="2;4.5;3" dur={`${s.dur}s`} begin={`${s.delay}s`} repeatCount="indefinite" />
+            <animate attributeName="cx" values={`${s.x};${s.x + 4};${s.x - 3}`} dur={`${s.dur}s`} begin={`${s.delay}s`} repeatCount="indefinite" />
           </circle>
         ))}
 
-        {/* Coolant loop */}
+        {/* Primary coolant loop */}
         <path
-          d="M248 160 H300 V88 H328 V200 H300 V168 H248"
+          d="M258 165 H305 V92 H340 V210 H305 V175 H258"
           fill="none"
           stroke="url(#coolantGrad)"
-          strokeWidth="4"
+          strokeWidth="5"
           className="coolant-flow"
         />
-        <text x="302" y="80" fill="var(--color-muted-foreground)" fontSize="9">
-          steam
+        {/* Flow arrows on primary */}
+        <polygon points="280,165 288,161 288,169" fill={coolHue} opacity="0.7">
+          <animate attributeName="opacity" values="0.3;0.85;0.3" dur="1.2s" repeatCount="indefinite" />
+        </polygon>
+        <polygon points="340,140 336,132 344,132" fill={coolHue} opacity="0.7">
+          <animate attributeName="opacity" values="0.3;0.85;0.3" dur="1.2s" begin="0.4s" repeatCount="indefinite" />
+        </polygon>
+        <text x="310" y="84" fill="var(--color-muted-foreground)" fontSize="9">
+          primary
+        </text>
+
+        {/* Heat exchanger / steam generator */}
+        <rect x="300" y="210" width="50" height="55" rx="6" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
+        {/* Heat exchanger tubes */}
+        {[0, 1, 2, 3].map((i) => (
+          <line
+            key={i}
+            x1="308"
+            y1={220 + i * 10}
+            x2="342"
+            y2={220 + i * 10}
+            stroke="var(--color-primary)"
+            strokeWidth="1.5"
+            strokeOpacity="0.35"
+          >
+            <animate
+              attributeName="stroke-opacity"
+              values="0.2;0.5;0.2"
+              dur={`${1.4 + i * 0.2}s`}
+              repeatCount="indefinite"
+            />
+          </line>
+        ))}
+        <text x="302" y="278" fill="var(--color-muted-foreground)" fontSize="8">
+          S/G
+        </text>
+
+        {/* Secondary loop to turbine */}
+        <path
+          d="M350 240 H365 V300 H280 V320"
+          fill="none"
+          stroke="url(#secondaryGrad)"
+          strokeWidth="3"
+          strokeDasharray="5 4"
+        >
+          <animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.6s" repeatCount="indefinite" />
+        </path>
+
+        {/* Coolant pump */}
+        <g transform="translate(305 125)">
+          <circle r="14" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="1" />
+          <g className={power > 0.03 ? "turbine-spin" : ""} style={{ animationDuration: "0.9s", transformOrigin: "0px 0px" }}>
+            <line x1="-8" y1="0" x2="8" y2="0" stroke="var(--color-foreground)" strokeWidth="1.5" />
+            <line x1="0" y1="-8" x2="0" y2="8" stroke="var(--color-foreground)" strokeWidth="1.5" />
+            <line x1="-5.5" y1="-5.5" x2="5.5" y2="5.5" stroke="var(--color-foreground)" strokeWidth="1.2" />
+            <line x1="5.5" y1="-5.5" x2="-5.5" y2="5.5" stroke="var(--color-foreground)" strokeWidth="1.2" />
+          </g>
+        </g>
+        <text x="322" y="148" fill="var(--color-muted-foreground)" fontSize="8">
+          pump
         </text>
 
         {/* Turbine */}
-        <rect x="292" y="200" width="44" height="72" rx="6" fill="var(--color-secondary)" />
-        <text x="286" y="292" fill="var(--color-muted-foreground)" fontSize="10">
+        <rect x="255" y="318" width="55" height="48" rx="6" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
+        <text x="260" y="380" fill="var(--color-muted-foreground)" fontSize="9">
           turbine
         </text>
-
         <g
           className={power > 0.05 ? "turbine-spin" : ""}
-          style={{ animationDuration: `${Math.max(0.35, 2.1 - power * 1.5)}s` }}
+          style={{ animationDuration: `${Math.max(0.3, 2 - power * 1.5)}s`, transformOrigin: "282px 342px" }}
         >
-          <circle cx="314" cy="236" r="16" fill="none" stroke="var(--color-foreground)" strokeWidth="2" />
-          <line x1="314" y1="220" x2="314" y2="252" stroke="var(--color-foreground)" strokeWidth="1.5" />
-          <line x1="298" y1="236" x2="330" y2="236" stroke="var(--color-foreground)" strokeWidth="1.5" />
-          <line x1="303" y1="225" x2="325" y2="247" stroke="var(--color-foreground)" strokeWidth="1.2" />
-          <line x1="325" y1="225" x2="303" y2="247" stroke="var(--color-foreground)" strokeWidth="1.2" />
+          <circle cx="282" cy="342" r="15" fill="none" stroke="var(--color-foreground)" strokeWidth="2" />
+          <line x1="282" y1="327" x2="282" y2="357" stroke="var(--color-foreground)" strokeWidth="1.4" />
+          <line x1="267" y1="342" x2="297" y2="342" stroke="var(--color-foreground)" strokeWidth="1.4" />
+          <line x1="271" y1="331" x2="293" y2="353" stroke="var(--color-foreground)" strokeWidth="1.1" />
+          <line x1="293" y1="331" x2="271" y2="353" stroke="var(--color-foreground)" strokeWidth="1.1" />
         </g>
 
-        <text x="58" y="360" fill="var(--color-muted-foreground)" fontSize="11">
-          {hot ? "protection margin thin" : "vessel · rods · steam · flux"}
+        {/* Generator / power out */}
+        <rect x="320" y="328" width="40" height="30" rx="4" fill="var(--color-secondary)" />
+        <text x="322" y="372" fill="var(--color-muted-foreground)" fontSize="8">
+          gen
+        </text>
+        {[0, 1, 2].map((i) => (
+          <circle
+            key={i}
+            cx={328 + i * 10}
+            cy="343"
+            r="3"
+            fill={power > 0.1 ? "var(--color-ok)" : "var(--color-border)"}
+            opacity={power > 0.1 ? 0.85 : 0.4}
+          >
+            {power > 0.1 && (
+              <animate
+                attributeName="opacity"
+                values="0.5;1;0.5"
+                dur={`${0.8 + i * 0.15}s`}
+                repeatCount="indefinite"
+              />
+            )}
+          </circle>
+        ))}
+
+        <text x="62" y="362" fill="var(--color-muted-foreground)" fontSize="10">
+          {hot ? "protection margin thin" : scram ? "scram inserted" : "vessel · rods · steam · flux · loop"}
         </text>
 
         {/* Power bar */}
-        <rect x="48" y="380" width="200" height="6" rx="3" fill="var(--color-secondary)" />
+        <rect x="58" y="390" width="200" height="7" rx="3.5" fill="var(--color-secondary)" />
         <rect
-          x="48"
-          y="380"
+          x="58"
+          y="390"
           width={Math.min(200, power * 200)}
-          height="6"
-          rx="3"
+          height="7"
+          rx="3.5"
           fill={hot ? "var(--color-warn)" : "var(--color-primary)"}
-          opacity="0.85"
-        />
-        <text x="48" y="400" fill="var(--color-muted-foreground)" fontSize="9">
+          opacity="0.9"
+        >
+          <animate
+            attributeName="opacity"
+            values="0.75;0.95;0.75"
+            dur="1.8s"
+            repeatCount="indefinite"
+          />
+        </rect>
+        <text x="58" y="412" fill="var(--color-muted-foreground)" fontSize="9">
           power
+        </text>
+        <text x="230" y="412" fill="var(--color-muted-foreground)" fontSize="9" textAnchor="end">
+          {(power * 100).toFixed(0)}%
         </text>
       </svg>
     </div>
