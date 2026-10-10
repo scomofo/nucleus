@@ -4,9 +4,16 @@ import { HalfLifeLab } from "@/components/labs/half-life-lab";
 import { ReactorLab } from "@/components/labs/reactor-lab";
 import type { LabId } from "@/lib/curriculum";
 
-export function LabSwitch({ id }: { id: LabId }) {
-  if (id === "atom") return <AtomLab />;
+export type LabSearch = {
+  lab: LabId;
+  rod?: number;
+  z?: number;
+  n?: number;
+};
+
+export function LabSwitch({ id, search }: { id: LabId; search?: LabSearch }) {
+  if (id === "atom") return <AtomLab initialZ={search?.z} initialN={search?.n} />;
   if (id === "halflife") return <HalfLifeLab />;
   if (id === "fission") return <FissionLab />;
-  return <ReactorLab />;
+  return <ReactorLab initialRod={search?.rod} />;
 }
