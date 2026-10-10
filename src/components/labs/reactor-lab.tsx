@@ -63,6 +63,12 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
   const [view, setView] = useState<Sim>({ ...start });
   const [running, setRunning] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [demand, setDemand] = useState(100); // target power %
+  const [autoDemand, setAutoDemand] = useState(false);
+  const demandRef = useRef(demand);
+  const autoRef = useRef(autoDemand);
+  demandRef.current = demand;
+  autoRef.current = autoDemand;
   const lastAlarm = useRef(0);
   const navigate = useNavigate({ from: "/labs" });
   const rodRounded = Math.round(view.rod);
@@ -89,6 +95,15 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
     let raf = 0; let last = performance.now(); let lastUI = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      // Gentle auto rod control toward power demand
+      if (autoRef.current && !sim.current.scram) {
+        const err = demandRef.current / 100 - sim.current.n; // + means need more power → withdraw rods
+        // Move rods slowly; deadband avoids chatter
+        if (Math.abs(err) > 0.02) {
+          const rate = 8; // % insertion per second at full error
+          sim.current.rod = Math.max(0, Math.min(100, sim.current.rod - err * rate * dt * 12));
+        }
+      }
       step(sim.current, dt);
       if (now - lastUI >= 33) { lastUI = now; setView({ ...sim.current }); }
       if (sim.current.tfuel > TRIP.fuel || sim.current.tcool > TRIP.cool) {
@@ -99,22 +114,32 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); setView({ ...sim.current }); };
   }, [running]);
+
   const keff = kOf(view);
   const powerPct = view.n * 100;
   const warn = view.tfuel > TRIP.fuel || view.tcool > TRIP.cool;
-  function setRod(v: number) { sim.current.rod = v; sim.current.scram = false; setView({ ...sim.current }); }
+  function setRod(v: number) {
+    sim.current.rod = v;
+    sim.current.scram = false;
+    setAutoDemand(false); // manual takes over
+    setView({ ...sim.current });
+  }
+
   const caption = view.scram
     ? "SCRAM — rods driving in. Reactivity dumped; power falling on delayed-neutron period."
     : warn
       ? `Trip margin thin: fuel ${view.tfuel.toFixed(0)}°C (trip ${TRIP.fuel}) · coolant ${view.tcool.toFixed(0)}°C (trip ${TRIP.cool}).`
-      : keff > 1.002
-        ? `Supercritical (k-eff ${keff.toFixed(4)}). Power rising — Doppler and coolant will push back.`
-        : keff < 0.998
-          ? `Subcritical (k-eff ${keff.toFixed(4)}). Power drifting down.`
-          : `Near critical. Rods ~${view.rod.toFixed(0)}% in · power ${powerPct.toFixed(0)}%.`;
+      : autoDemand
+        ? `Auto demand ${demand}% · actual ${powerPct.toFixed(0)}% · rods adjusting.`
+        : keff > 1.002
+          ? `Supercritical (k-eff ${keff.toFixed(4)}). Power rising — Doppler and coolant will push back.`
+          : keff < 0.998
+            ? `Subcritical (k-eff ${keff.toFixed(4)}). Power drifting down.`
+            : `Near critical. Rods ~${view.rod.toFixed(0)}% in · power ${powerPct.toFixed(0)}%.`;
+
   return (
     <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
-      <ReactorSchematic rod={view.rod} power={view.n} hot={warn} tcool={view.tcool} tfuel={view.tfuel} scram={view.scram} />
+      <ReactorSchematic rod={view.rod} power={view.n} hot={warn} tcool={view.tcool} tfuel={view.tfuel} scram={view.scram} demand={autoDemand ? demand / 100 : undefined} />
       <div className="flex flex-col gap-4 sm:gap-5">
         <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">Control room</p>
         <p className="text-sm leading-relaxed text-muted-foreground">Pull rods out to raise reactivity. Fuel Doppler and coolant density push back. A scram dumps the rods in.</p>
@@ -126,14 +151,44 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
           <Gauge label="Coolant" value={`${view.tcool.toFixed(0)} °C`} warn={view.tcool > TRIP.cool} />
         </div>
         <p className="text-[11px] text-muted-foreground">Trip setpoints — power {TRIP.power}% · k-eff {TRIP.keff} · fuel {TRIP.fuel}°C · coolant {TRIP.cool}°C</p>
+
         <label className="block">
           <span className="mb-1 flex justify-between text-sm">Control rod insertion<span className="font-mono tabular-nums text-muted-foreground">{view.rod.toFixed(0)}%</span></span>
           <Slider min={0} max={100} step={1} value={[view.rod]} onValueChange={(v) => setRod(v[0] ?? 62)} />
           <span className="mt-1 flex justify-between text-xs text-muted-foreground"><span>Withdrawn</span><span>Fully in</span></span>
         </label>
+
+        <label className="block">
+          <span className="mb-1 flex justify-between text-sm">
+            Power demand
+            <span className="font-mono tabular-nums text-muted-foreground">{demand}%</span>
+          </span>
+          <Slider
+            min={10}
+            max={100}
+            step={5}
+            value={[demand]}
+            onValueChange={(v) => {
+              setDemand(v[0] ?? 100);
+              setAutoDemand(true);
+              sim.current.scram = false;
+            }}
+          />
+          <span className="mt-1 flex justify-between text-xs text-muted-foreground">
+            <span>Auto moves rods toward this target</span>
+            <button
+              type="button"
+              className="underline-offset-2 hover:underline"
+              onClick={() => setAutoDemand((a) => !a)}
+            >
+              {autoDemand ? "auto on" : "auto off"}
+            </button>
+          </span>
+        </label>
+
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => { audio.playScram(); sim.current.scram = true; }}>Scram</Button>
-          <Button variant="secondary" onClick={() => { sim.current = { ...start }; setView({ ...start }); }}>Reset</Button>
+          <Button variant="outline" onClick={() => { audio.playScram(); sim.current.scram = true; setAutoDemand(false); }}>Scram</Button>
+          <Button variant="secondary" onClick={() => { sim.current = { ...start }; setView({ ...start }); setAutoDemand(false); setDemand(100); }}>Reset</Button>
           <Button variant="ghost" onClick={() => setRunning((r) => !r)}>{running ? "Pause" : "Run"}</Button>
           <Button variant="ghost" size="icon" title={muted ? "Unmute" : "Mute"} onClick={() => setMuted(audio.toggleMute())}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</Button>
         </div>
@@ -163,7 +218,11 @@ const Gauge = memo(function Gauge({ label, value, warn }: { label: string; value
   );
 });
 
-const ReactorSchematic = memo(function ReactorSchematic({ rod, power, hot, tcool, tfuel, scram }: { rod: number; power: number; hot: boolean; tcool: number; tfuel: number; scram: boolean }) {
+const ReactorSchematic = memo(function ReactorSchematic({
+  rod, power, hot, tcool, tfuel, scram, demand,
+}: {
+  rod: number; power: number; hot: boolean; tcool: number; tfuel: number; scram: boolean; demand?: number;
+}) {
   const insert = rod / 100;
   const glow = 0.14 + power * 0.55;
   const coolHue = tcool > 320 ? "var(--color-warn)" : "var(--color-primary)";
@@ -267,6 +326,9 @@ const ReactorSchematic = memo(function ReactorSchematic({ rod, power, hot, tcool
         <text x="62" y="362" fill="var(--color-muted-foreground)" fontSize="10">{hot ? "protection margin thin" : scram ? "scram inserted" : "vessel · rods · steam · flux · loop"}</text>
         <rect x="58" y="418" width="200" height="7" rx="3.5" fill="var(--color-secondary)" />
         <rect x="58" y="418" width={Math.min(200, power * 200)} height="7" rx="3.5" fill={hot ? "var(--color-warn)" : "var(--color-primary)"} opacity="0.9" />
+        {demand != null && (
+          <line x1={58 + Math.min(200, demand * 200)} y1="415" x2={58 + Math.min(200, demand * 200)} y2="428" stroke="var(--color-warn)" strokeWidth="1.5" strokeOpacity="0.8" />
+        )}
         <text x="58" y="440" fill="var(--color-muted-foreground)" fontSize="9">power</text>
         <text x="230" y="440" fill="var(--color-muted-foreground)" fontSize="9" textAnchor="end">{(power * 100).toFixed(0)}%</text>
       </svg>
