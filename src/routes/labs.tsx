@@ -1,21 +1,37 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Check, Link2 } from "lucide-react";
 import { LAB_META } from "@/components/labs/lab-meta";
 import { LabSwitch } from "@/components/labs/lab-switch";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { LabId } from "@/lib/curriculum";
 
 const LAB_IDS: LabId[] = ["atom", "halflife", "fission", "reactor"];
 
+const TIPS: Record<LabId, string> = {
+  atom: "Drag protons and neutrons, or jump to a featured nuclide. The glow tracks stability.",
+  halflife: "Pick an isotope, then scrub time or hit Play. Dead nuclei emit α / γ sparks.",
+  fission: "Fire a slow neutron. Watch the compound nucleus, prompt neutrons, then delayed ones.",
+  reactor: "Withdraw rods to raise power. Watch Doppler lag. Scram dumps the rods in.",
+};
+
 function parseLab(v: unknown): LabId {
   return LAB_IDS.includes(v as LabId) ? (v as LabId) : "reactor";
+}
+
+function parseNum(v: unknown, min: number, max: number, fallback?: number) {
+  const n = typeof v === "number" ? v : typeof v === "string" && v !== "" ? Number(v) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
 }
 
 export const Route = createFileRoute("/labs")({
   validateSearch: (s: Record<string, unknown>) => ({
     lab: parseLab(s.lab),
-    rod: typeof s.rod === "number" ? Math.min(100, Math.max(0, s.rod)) : typeof s.rod === "string" && s.rod !== "" ? Math.min(100, Math.max(0, Number(s.rod) || 62)) : undefined,
-    z: typeof s.z === "number" ? s.z : typeof s.z === "string" ? Number(s.z) || undefined : undefined,
-    n: typeof s.n === "number" ? s.n : typeof s.n === "string" ? Number(s.n) || undefined : undefined,
+    rod: parseNum(s.rod, 0, 100),
+    z: parseNum(s.z, 1, 92),
+    n: parseNum(s.n, 0, 160),
   }),
   component: LabsPage,
 });
@@ -25,21 +41,71 @@ function LabsPage() {
   const navigate = useNavigate({ from: "/labs" });
   const id = search.lab;
   const current = LAB_META.find((l) => l.id === id)!;
+  const [copied, setCopied] = useState(false);
 
   function setId(next: LabId) {
-    navigate({ search: (prev) => ({ ...prev, lab: next }) });
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        lab: next,
+        // drop params that don't apply to the next lab
+        rod: next === "reactor" ? prev.rod : undefined,
+        z: next === "atom" ? prev.z : undefined,
+        n: next === "atom" ? prev.n : undefined,
+      }),
+    });
   }
+
+  async function share() {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // fallback: select via prompt
+      window.prompt("Copy link", url);
+    }
+  }
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  // 1–4 keyboard shortcuts for labs
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < LAB_IDS.length) {
+        e.preventDefault();
+        setId(LAB_IDS[idx]!);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-      <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">Workbench</p>
-      <h1 className="mt-2 font-display text-3xl font-medium tracking-tight sm:text-4xl">Labs</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">Workbench</p>
+          <h1 className="mt-2 font-display text-3xl font-medium tracking-tight sm:text-4xl">Labs</h1>
+        </div>
+        <Button variant="outline" size="sm" className="mt-1 gap-1.5" onClick={share}>
+          {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+      </div>
+
       <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
         Models, not simulators you could license a plant with. They exist so the numbers in the lessons have somewhere to live.
       </p>
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-1 sm:mt-8 sm:flex-wrap">
-        {LAB_META.map((lab) => (
+        {LAB_META.map((lab, i) => (
           <button
             key={lab.id}
             type="button"
@@ -48,13 +114,18 @@ function LabsPage() {
               "h-10 shrink-0 rounded-full px-4 text-sm font-medium sm:h-11",
               lab.id === id ? "bg-primary text-primary-foreground" : "shadow-border-hover hover:bg-accent",
             )}
+            title={`${lab.title} (press ${i + 1})`}
           >
+            <span className="mr-1.5 hidden font-mono text-[10px] opacity-50 sm:inline">{i + 1}</span>
             {lab.title}
           </button>
         ))}
       </div>
 
       <p className="mt-3 text-sm text-muted-foreground sm:mt-4">{current.dek}</p>
+      <p className="mt-2 rounded-lg border border-border/60 bg-secondary/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+        {TIPS[id]}
+      </p>
 
       <div className="mt-6 sm:mt-8">
         <LabSwitch id={id} search={search} />
