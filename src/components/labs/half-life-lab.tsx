@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 
@@ -14,11 +14,57 @@ const ISOTOPES = [
 const COLS = 12;
 const N = COLS * 12;
 
+type Particle = { id: number; x: number; y: number; dx: number; dy: number; born: number };
+
 export function HalfLifeLab() {
   const [iso, setIso] = useState<(typeof ISOTOPES)[number]>(ISOTOPES[1]);
   const [halves, setHalves] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [particles, setParticles] = useState<Particle[]>([]);
   const seeds = useMemo(() => Array.from({ length: N }, (_, i) => ((i * 37) % N) / N), []);
+  const prevRemain = useRef(N);
+  const particleId = useRef(0);
+
+  // Detect newly decayed nuclei and emit particles
+  useEffect(() => {
+    const remainFrac = Math.pow(0.5, halves);
+    const remaining = Math.round(N * remainFrac);
+    if (remaining < prevRemain.current) {
+      const newlyDead = prevRemain.current - remaining;
+      const newParts: Particle[] = [];
+      // Find a few dead cells to emit from
+      let found = 0;
+      for (let i = 0; i < N && found < Math.min(newlyDead, 8); i++) {
+        if (seeds[i]! >= remainFrac) {
+          const col = i % COLS;
+          const row = Math.floor(i / COLS);
+          newParts.push({
+            id: particleId.current++,
+            x: col,
+            y: row,
+            dx: (Math.random() - 0.5) * 18,
+            dy: -8 - Math.random() * 14,
+            born: performance.now(),
+          });
+          found++;
+        }
+      }
+      if (newParts.length) {
+        setParticles((p) => [...p.slice(-20), ...newParts]);
+      }
+    }
+    prevRemain.current = remaining;
+  }, [halves, seeds]);
+
+  // Clean old particles
+  useEffect(() => {
+    if (!particles.length) return;
+    const t = window.setInterval(() => {
+      const now = performance.now();
+      setParticles((p) => p.filter((pt) => now - pt.born < 700));
+    }, 120);
+    return () => window.clearInterval(t);
+  }, [particles.length > 0]);
 
   useEffect(() => {
     if (!playing) return;
@@ -28,9 +74,9 @@ export function HalfLifeLab() {
           setPlaying(false);
           return 6;
         }
-        return Math.round((h + 0.05) * 100) / 100;
+        return Math.round((h + 0.04) * 100) / 100;
       });
-    }, 50);
+    }, 45);
     return () => window.clearInterval(t);
   }, [playing]);
 
@@ -50,6 +96,8 @@ export function HalfLifeLab() {
               setIso(item);
               setHalves(0);
               setPlaying(false);
+              setParticles([]);
+              prevRemain.current = N;
             }}
             className={
               item.id === iso.id
@@ -64,17 +112,41 @@ export function HalfLifeLab() {
 
       <p className="text-sm leading-relaxed text-muted-foreground">{iso.note}</p>
 
-      <div className="rounded-xl bg-card p-4 shadow-border">
+      <div className="relative rounded-xl bg-card p-4 shadow-border">
         <div className="grid grid-cols-12 gap-1.5">
           {seeds.map((s, i) => {
             const dead = s >= remainFrac;
             return (
               <span
                 key={i}
-                className="block aspect-square rounded-full transition-opacity duration-200"
+                className="block aspect-square rounded-full transition-all duration-300"
                 style={{
                   background: dead ? "var(--color-border)" : "var(--color-primary)",
-                  opacity: dead ? 0.35 : 1,
+                  opacity: dead ? 0.28 : 1,
+                  transform: dead ? "scale(0.75)" : "scale(1)",
+                  boxShadow: dead ? "none" : "0 0 6px color-mix(in oklab, var(--color-primary) 40%, transparent)",
+                }}
+              />
+            );
+          })}
+        </div>
+
+        {/* Decay particles overlay */}
+        <div className="pointer-events-none absolute inset-4">
+          {particles.map((pt) => {
+            const age = (performance.now() - pt.born) / 700;
+            const opacity = Math.max(0, 1 - age);
+            const scale = 1 - age * 0.6;
+            return (
+              <span
+                key={pt.id}
+                className="absolute block size-2 rounded-full bg-primary"
+                style={{
+                  left: `calc(${(pt.x / COLS) * 100}% + 4px)`,
+                  top: `calc(${(pt.y / 12) * 100}% + 4px)`,
+                  opacity,
+                  transform: `translate(${pt.dx * age}px, ${pt.dy * age}px) scale(${scale})`,
+                  boxShadow: "0 0 8px var(--color-primary)",
                 }}
               />
             );
@@ -109,7 +181,11 @@ export function HalfLifeLab() {
         <Button
           variant="secondary"
           onClick={() => {
-            if (halves >= 6) setHalves(0);
+            if (halves >= 6) {
+              setHalves(0);
+              setParticles([]);
+              prevRemain.current = N;
+            }
             setPlaying((p) => !p);
           }}
         >
@@ -120,6 +196,8 @@ export function HalfLifeLab() {
           onClick={() => {
             setPlaying(false);
             setHalves(0);
+            setParticles([]);
+            prevRemain.current = N;
           }}
         >
           Reset
