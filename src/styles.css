@@ -77,7 +77,13 @@
 @media (prefers-reduced-motion: reduce) {
   .orbit,
   .orbit-slow,
-  .orbit-fast {
+  .orbit-fast,
+  .electron-orbit,
+  .nucleon-jiggle,
+  .core-pulse,
+  .turbine-spin,
+  .coolant-flow,
+  .decay-particle {
     animation: none !important;
   }
 
@@ -108,6 +114,85 @@
   }
 }
 
+@keyframes electron-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nucleon-jiggle {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(0.6px, -0.4px);
+  }
+  50% {
+    transform: translate(-0.5px, 0.5px);
+  }
+  75% {
+    transform: translate(0.4px, 0.3px);
+  }
+}
+
+@keyframes core-pulse {
+  0%, 100% {
+    opacity: var(--glow-base, 0.3);
+  }
+  50% {
+    opacity: calc(var(--glow-base, 0.3) + 0.15);
+  }
+}
+
+@keyframes turbine-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes coolant-flow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes decay-particle {
+  0% {
+    opacity: 0.9;
+    transform: scale(1) translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3) translate(var(--dx, 8px), var(--dy, -12px));
+  }
+}
+
+@keyframes fission-flash {
+  0% {
+    opacity: 0.9;
+    r: 8;
+  }
+  100% {
+    opacity: 0;
+    r: 90;
+  }
+}
+
+@keyframes neutron-trail {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .orbit {
   animation: orbit-spin 18s linear infinite;
   transform-origin: center;
@@ -121,6 +206,29 @@
 .orbit-fast {
   animation: orbit-spin 11s linear infinite reverse;
   transform-origin: center;
+}
+
+.electron-orbit {
+  animation: electron-orbit var(--orbit-duration, 8s) linear infinite;
+  transform-origin: 200px 200px;
+}
+
+.nucleon-jiggle {
+  animation: nucleon-jiggle 2.4s ease-in-out infinite;
+}
+
+.core-pulse {
+  animation: core-pulse 1.8s ease-in-out infinite;
+}
+
+.turbine-spin {
+  animation: turbine-spin 1.2s linear infinite;
+  transform-origin: 314px 236px;
+}
+
+.coolant-flow {
+  stroke-dasharray: 6 6;
+  animation: coolant-flow 1.4s linear infinite;
 }
 
 .stagger-in > * {
