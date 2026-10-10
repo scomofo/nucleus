@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { labAudio } from "@/lib/lab-audio";
@@ -12,20 +13,41 @@ const ISOTOPES = [
   { id: "u238", name: "Uranium-238", half: 4.47, unit: "billion years", note: "Age of the Earth, roughly: still here because it barely decays.", daughter: "Th-234 chain" },
 ] as const;
 
+type IsoId = (typeof ISOTOPES)[number]["id"];
+
 const COLS = 12;
 const N = COLS * 12;
 const PARTICLE_CAP = 28;
 
 type Particle = { id: number; x: number; y: number; dx: number; dy: number; born: number; kind: "alpha" | "gamma" };
 
-export function HalfLifeLab() {
-  const [iso, setIso] = useState<(typeof ISOTOPES)[number]>(ISOTOPES[1]);
+function resolveIso(id?: string) {
+  return ISOTOPES.find((i) => i.id === id) ?? ISOTOPES[1];
+}
+
+export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
+  const [iso, setIso] = useState(() => resolveIso(initialIso));
   const [halves, setHalves] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [particles, setParticles] = useState<Particle[]>([]);
   const seeds = useMemo(() => Array.from({ length: N }, (_, i) => ((i * 37) % N) / N), []);
   const prevRemain = useRef(N);
   const particleId = useRef(0);
+  const navigate = useNavigate({ from: "/labs" });
+
+  useEffect(() => {
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        lab: "halflife",
+        iso: iso.id,
+        rod: undefined,
+        z: undefined,
+        n: undefined,
+      }),
+      replace: true,
+    });
+  }, [iso.id, navigate]);
 
   useEffect(() => {
     const remainFrac = Math.pow(0.5, halves);
@@ -106,6 +128,15 @@ export function HalfLifeLab() {
         ? `~1.6% left after 6 half-lives. Most of the sample is now ${iso.daughter}.`
         : `${remaining} of ${N} nuclei left (${(remainFrac * 100).toFixed(1)}%). Clock: ${elapsedLabel}.`;
 
+  function pickIso(item: (typeof ISOTOPES)[number]) {
+    labAudio.click();
+    setIso(item);
+    setHalves(0);
+    setPlaying(false);
+    setParticles([]);
+    prevRemain.current = N;
+  }
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
       <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
@@ -113,14 +144,7 @@ export function HalfLifeLab() {
           <button
             key={item.id}
             type="button"
-            onClick={() => {
-              labAudio.click();
-              setIso(item);
-              setHalves(0);
-              setPlaying(false);
-              setParticles([]);
-              prevRemain.current = N;
-            }}
+            onClick={() => pickIso(item)}
             className={
               item.id === iso.id
                 ? "h-9 shrink-0 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground"
@@ -133,7 +157,7 @@ export function HalfLifeLab() {
       </div>
 
       <p className="text-sm leading-relaxed text-muted-foreground">{iso.note}</p>
-      <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{caption}</p>
+      <p className="lab-caption">{caption}</p>
 
       <div className="relative rounded-xl bg-card p-3 shadow-border sm:p-4">
         <div className="grid grid-cols-12 gap-1 sm:gap-1.5">
@@ -255,3 +279,6 @@ function Stat({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+// silence unused type warning in some tooling
+void (null as unknown as IsoId);
