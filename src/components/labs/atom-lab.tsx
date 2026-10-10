@@ -17,6 +17,15 @@ function stability(z: number, n: number) {
   return "Far from stability — would decay quickly";
 }
 
+function stabilityLevel(z: number, n: number): "stable" | "near" | "far" {
+  const target = stableNeutrons(z);
+  const band = 2 + z / 18;
+  const d = Math.abs(n - target);
+  if (d <= band * 0.45) return "stable";
+  if (d <= band) return "near";
+  return "far";
+}
+
 const FEATURED: Record<string, string> = {
   "1-0": "Protium — ordinary hydrogen.",
   "1-1": "Deuterium — heavy hydrogen, fusion fuel.",
@@ -37,11 +46,12 @@ export function AtomLab() {
   const a = z + n;
   const note = FEATURED[`${z}-${n}`];
   const shells = useMemo(() => electronShells(z), [z]);
+  const level = stabilityLevel(z, n);
 
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-        <AtomPicture z={z} n={n} shells={shells} />
+        <AtomPicture z={z} n={n} shells={shells} level={level} />
         <div className="flex flex-col gap-6">
           <div>
             <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
@@ -58,6 +68,17 @@ export function AtomLab() {
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {note ?? stability(z, n)}
             </p>
+            <div className="mt-3 flex items-center gap-2">
+              <span
+                className={cn(
+                  "inline-block size-2.5 rounded-full",
+                  level === "stable" && "bg-ok",
+                  level === "near" && "bg-warn",
+                  level === "far" && "bg-destructive",
+                )}
+              />
+              <span className="text-xs text-muted-foreground capitalize">{level === "far" ? "Unstable" : level === "near" ? "Near valley" : "Stable region"}</span>
+            </div>
           </div>
 
           <label className="block">
@@ -125,6 +146,27 @@ const NuclideChart = memo(function NuclideChart({
     return list.join(" ");
   }, []);
 
+  // Soft band around the valley
+  const bandUpper = useMemo(() => {
+    const list: string[] = [];
+    for (let curZ = 1; curZ <= 92; curZ += 3) {
+      const stableN = stableNeutrons(curZ);
+      const band = 2 + curZ / 18;
+      list.push(`${(curZ / 92) * 100},${100 - ((stableN + band) / 160) * 100}`);
+    }
+    return list.join(" ");
+  }, []);
+
+  const bandLower = useMemo(() => {
+    const list: string[] = [];
+    for (let curZ = 1; curZ <= 92; curZ += 3) {
+      const stableN = stableNeutrons(curZ);
+      const band = 2 + curZ / 18;
+      list.push(`${(curZ / 92) * 100},${100 - ((stableN - band) / 160) * 100}`);
+    }
+    return list.join(" ");
+  }, []);
+
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -139,38 +181,55 @@ const NuclideChart = memo(function NuclideChart({
         </span>
       </div>
 
-      <div className="relative h-48 w-full overflow-hidden rounded-lg bg-secondary/40 p-2">
+      <div className="relative h-52 w-full overflow-hidden rounded-lg bg-secondary/40 p-2">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
-          <line x1="0" y1="100" x2="60" y2="40" stroke="currentColor" strokeOpacity="0.15" strokeDasharray="2,2" strokeWidth="0.5" />
+          {/* Soft stability band */}
+          <polyline fill="none" stroke="var(--color-ok)" strokeWidth="8" strokeOpacity="0.08" points={pointsString} />
+
+          {/* N = Z reference */}
+          <line x1="0" y1="100" x2="60" y2="40" stroke="currentColor" strokeOpacity="0.12" strokeDasharray="2,2" strokeWidth="0.5" />
+
+          {/* Valley path */}
           <polyline
             fill="none"
             stroke="var(--color-primary)"
-            strokeWidth="1.5"
-            strokeOpacity="0.6"
+            strokeWidth="1.6"
+            className="chart-pulse"
             points={pointsString}
           />
+
+          {/* Band edges */}
+          <polyline fill="none" stroke="var(--color-ok)" strokeWidth="0.6" strokeOpacity="0.25" points={bandUpper} />
+          <polyline fill="none" stroke="var(--color-ok)" strokeWidth="0.6" strokeOpacity="0.25" points={bandLower} />
+
+          {/* Selection marker with outer ring */}
           <circle
             cx={(selectedZ / 92) * 100}
             cy={100 - (selectedN / 160) * 100}
-            r="3.5"
+            r="8"
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.2"
+            strokeWidth="0.8"
+          >
+            <animate attributeName="r" values="6;10;6" dur="2.4s" repeatCount="indefinite" />
+            <animate attributeName="stroke-opacity" values="0.35;0.1;0.35" dur="2.4s" repeatCount="indefinite" />
+          </circle>
+          <circle
+            cx={(selectedZ / 92) * 100}
+            cy={100 - (selectedN / 160) * 100}
+            r="3.2"
             fill="var(--color-primary)"
             stroke="var(--color-card)"
             strokeWidth="0.9"
-            className="animate-pulse"
-          />
-          <circle
-            cx={(selectedZ / 92) * 100}
-            cy={100 - (selectedN / 160) * 100}
-            r="7"
-            fill="none"
-            stroke="var(--color-primary)"
-            strokeOpacity="0.25"
-            strokeWidth="0.6"
           />
         </svg>
 
         <div className="absolute bottom-1 left-2 text-[10px] text-muted-foreground">Protons (Z = 1..92) →</div>
         <div className="absolute top-2 left-2 text-[10px] text-muted-foreground">↑ Neutrons (N = 0..160)</div>
+        <div className="absolute bottom-1 right-2 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <span className="inline-block size-2 rounded-full bg-ok/60" /> valley band
+        </div>
       </div>
     </div>
   );
@@ -184,11 +243,20 @@ function electronShells(z: number) {
   return [2, 8, 18, 18];
 }
 
-const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: number; shells: number[] }) {
-  const protons = Math.min(z, 18);
-  const neutrons = Math.min(n, 22);
+const AtomPicture = memo(function AtomPicture({
+  z,
+  n,
+  shells,
+  level,
+}: {
+  z: number;
+  n: number;
+  shells: number[];
+  level: "stable" | "near" | "far";
+}) {
+  const protons = Math.min(z, 20);
+  const neutrons = Math.min(n, 24);
 
-  // Soft radial packing for nucleons
   const protonPositions = useMemo(() => {
     return Array.from({ length: protons }, (_, i) => {
       const layer = Math.floor(Math.sqrt(i));
@@ -211,14 +279,25 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
     });
   }, [neutrons]);
 
+  const glowColor =
+    level === "stable"
+      ? "var(--color-ok)"
+      : level === "near"
+        ? "var(--color-warn)"
+        : "var(--color-destructive)";
+
   return (
     <div className="rounded-xl bg-card p-4 shadow-border">
       <svg viewBox="0 0 400 400" className="size-full text-primary">
-        {/* Soft nucleus glow */}
-        <circle cx="200" cy="200" r="48" fill="var(--color-primary)" opacity="0.06" />
-        <circle cx="200" cy="200" r="36" fill="var(--color-secondary)" />
+        {/* Stability-colored outer glow */}
+        <circle cx="200" cy="200" r="56" fill={glowColor} opacity={level === "far" ? 0.12 : 0.07}>
+          {level === "far" && (
+            <animate attributeName="opacity" values="0.08;0.18;0.08" dur="1.6s" repeatCount="indefinite" />
+          )}
+        </circle>
+        <circle cx="200" cy="200" r="40" fill="var(--color-secondary)" className="breathe" />
 
-        {/* Electron shells */}
+        {/* Electron shells with density feel */}
         {shells.map((count, i) => {
           const r = 78 + i * 32;
           const duration = 9 + i * 4;
@@ -230,8 +309,18 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
                 r={r}
                 fill="none"
                 stroke="currentColor"
-                strokeOpacity="0.18"
+                strokeOpacity={0.12 + i * 0.03}
                 strokeWidth="1"
+              />
+              {/* Soft cloud ring */}
+              <circle
+                cx="200"
+                cy="200"
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.04"
+                strokeWidth="10"
               />
               <g
                 className="electron-orbit"
@@ -250,7 +339,7 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
                     >
                       <animate
                         attributeName="opacity"
-                        values="0.7;1;0.7"
+                        values="0.65;1;0.65"
                         dur={`${1.8 + (k % 3) * 0.4}s`}
                         repeatCount="indefinite"
                       />
@@ -262,7 +351,7 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
           );
         })}
 
-        {/* Neutrons (dimmer) */}
+        {/* Neutrons */}
         {neutronPositions.map((p, i) => (
           <circle
             key={`n${i}`}
@@ -272,10 +361,12 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
             fill="var(--color-muted-foreground)"
             className="nucleon-jiggle"
             style={{ animationDelay: `${p.delay}s` }}
-          />
+          >
+            <animate attributeName="opacity" from="0" to="1" dur="0.35s" fill="freeze" />
+          </circle>
         ))}
 
-        {/* Protons (brighter) */}
+        {/* Protons */}
         {protonPositions.map((p, i) => (
           <circle
             key={`p${i}`}
@@ -285,14 +376,15 @@ const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: 
             fill="var(--color-foreground)"
             className="nucleon-jiggle"
             style={{ animationDelay: `${p.delay}s` }}
-          />
+          >
+            <animate attributeName="opacity" from="0" to="1" dur="0.3s" fill="freeze" />
+          </circle>
         ))}
 
-        {/* Tiny highlight on nucleus */}
         <circle cx="192" cy="194" r="6" fill="var(--color-primary)" opacity="0.35" />
       </svg>
       <p className="mt-2 text-center text-xs text-muted-foreground">
-        Schematic, not to scale. Bright nucleons are protons; dimmer ones are neutrons. Electrons orbit.
+        Schematic, not to scale. Bright = protons · dim = neutrons · glow reflects stability
       </p>
     </div>
   );
