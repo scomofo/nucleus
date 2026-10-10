@@ -107,8 +107,6 @@ export function AtomLab() {
   );
 }
 
-// Memoize NuclideChart to avoid VDOM re-reconciliation of static SVG elements on slider drags,
-// and pre-compute the polyline string once rather than re-formatting 46 coordinate pairs on every render tick.
 const NuclideChart = memo(function NuclideChart({
   selectedZ,
   selectedN,
@@ -133,7 +131,7 @@ const NuclideChart = memo(function NuclideChart({
         <div>
           <h3 className="font-display text-base font-medium">Chart of Nuclides (Valley of Stability)</h3>
           <p className="text-xs text-muted-foreground">
-            Light elements prefer N = Z; heavier nuclei require extra neutrons (N &gt; Z) to counter electrostatic repulsion.
+            Light elements prefer N = Z; heavier nuclei require extra neutrons (N > Z) to counter electrostatic repulsion.
           </p>
         </div>
         <span className="font-mono text-xs tabular-nums text-muted-foreground">
@@ -143,10 +141,7 @@ const NuclideChart = memo(function NuclideChart({
 
       <div className="relative h-48 w-full overflow-hidden rounded-lg bg-secondary/40 p-2">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
-          {/* Reference line N = Z */}
           <line x1="0" y1="100" x2="60" y2="40" stroke="currentColor" strokeOpacity="0.15" strokeDasharray="2,2" strokeWidth="0.5" />
-
-          {/* Valley of stability path */}
           <polyline
             fill="none"
             stroke="var(--color-primary)"
@@ -154,16 +149,23 @@ const NuclideChart = memo(function NuclideChart({
             strokeOpacity="0.6"
             points={pointsString}
           />
-
-          {/* Current Selection Marker */}
           <circle
             cx={(selectedZ / 92) * 100}
             cy={100 - (selectedN / 160) * 100}
-            r="3"
+            r="3.5"
             fill="var(--color-primary)"
             stroke="var(--color-card)"
-            strokeWidth="0.8"
+            strokeWidth="0.9"
             className="animate-pulse"
+          />
+          <circle
+            cx={(selectedZ / 92) * 100}
+            cy={100 - (selectedN / 160) * 100}
+            r="7"
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeOpacity="0.25"
+            strokeWidth="0.6"
           />
         </svg>
 
@@ -178,66 +180,119 @@ function electronShells(z: number) {
   if (z <= 2) return [Math.min(2, z)];
   if (z <= 10) return [2, Math.min(8, z - 2)];
   if (z <= 18) return [2, 8, Math.min(8, z - 10)];
-  return [2, 8, 8, 8];
+  if (z <= 36) return [2, 8, 18, Math.min(8, z - 28)];
+  return [2, 8, 18, 18];
 }
 
-// Memoize AtomPicture to eliminate redundant re-renders when parent state updates unchanged props.
 const AtomPicture = memo(function AtomPicture({ z, n, shells }: { z: number; n: number; shells: number[] }) {
-  const protons = Math.min(z, 14);
-  const neutrons = Math.min(n, 16);
+  const protons = Math.min(z, 18);
+  const neutrons = Math.min(n, 22);
+
+  // Soft radial packing for nucleons
+  const protonPositions = useMemo(() => {
+    return Array.from({ length: protons }, (_, i) => {
+      const layer = Math.floor(Math.sqrt(i));
+      const idxInLayer = i - layer * layer;
+      const countInLayer = 2 * layer + 1;
+      const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.4;
+      const rad = 4 + layer * 5.2;
+      return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 7) * 0.12 };
+    });
+  }, [protons]);
+
+  const neutronPositions = useMemo(() => {
+    return Array.from({ length: neutrons }, (_, i) => {
+      const layer = Math.floor(Math.sqrt(i + 0.5));
+      const idxInLayer = i - layer * layer;
+      const countInLayer = 2 * layer + 1;
+      const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.55 + 0.7;
+      const rad = 5.5 + layer * 5.0;
+      return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 9) * 0.09 };
+    });
+  }, [neutrons]);
+
   return (
     <div className="rounded-xl bg-card p-4 shadow-border">
       <svg viewBox="0 0 400 400" className="size-full text-primary">
+        {/* Soft nucleus glow */}
+        <circle cx="200" cy="200" r="48" fill="var(--color-primary)" opacity="0.06" />
+        <circle cx="200" cy="200" r="36" fill="var(--color-secondary)" />
+
+        {/* Electron shells */}
         {shells.map((count, i) => {
-          const r = 78 + i * 28;
+          const r = 78 + i * 32;
+          const duration = 9 + i * 4;
           return (
             <g key={i}>
-              <circle cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity="0.28" />
-              {Array.from({ length: count }, (_, k) => {
-                const ang = (k / count) * Math.PI * 2 - Math.PI / 2;
-                return (
-                  <circle
-                    key={k}
-                    cx={200 + r * Math.cos(ang)}
-                    cy={200 + r * Math.sin(ang)}
-                    r="3.4"
-                    fill="currentColor"
-                  />
-                );
-              })}
+              <circle
+                cx="200"
+                cy="200"
+                r={r}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.18"
+                strokeWidth="1"
+              />
+              <g
+                className="electron-orbit"
+                style={{ "--orbit-duration": `${duration}s` } as React.CSSProperties}
+              >
+                {Array.from({ length: count }, (_, k) => {
+                  const ang = (k / count) * Math.PI * 2 - Math.PI / 2;
+                  return (
+                    <circle
+                      key={k}
+                      cx={200 + r * Math.cos(ang)}
+                      cy={200 + r * Math.sin(ang)}
+                      r="3.2"
+                      fill="currentColor"
+                      opacity="0.9"
+                    >
+                      <animate
+                        attributeName="opacity"
+                        values="0.7;1;0.7"
+                        dur={`${1.8 + (k % 3) * 0.4}s`}
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                  );
+                })}
+              </g>
             </g>
           );
         })}
-        <circle cx="200" cy="200" r="34" fill="var(--color-secondary)" />
-        {Array.from({ length: protons }, (_, i) => {
-          const ang = (i / protons) * Math.PI * 2;
-          const rad = 8 + (i % 4) * 4.5;
-          return (
-            <circle
-              key={`p${i}`}
-              cx={200 + rad * Math.cos(ang)}
-              cy={200 + rad * Math.sin(ang)}
-              r="5"
-              fill="var(--color-foreground)"
-            />
-          );
-        })}
-        {Array.from({ length: neutrons }, (_, i) => {
-          const ang = (i / neutrons) * Math.PI * 2 + 0.28;
-          const rad = 6 + (i % 5) * 4.2;
-          return (
-            <circle
-              key={`n${i}`}
-              cx={200 + rad * Math.cos(ang)}
-              cy={200 + rad * Math.sin(ang)}
-              r="4.3"
-              fill="var(--color-muted-foreground)"
-            />
-          );
-        })}
+
+        {/* Neutrons (dimmer) */}
+        {neutronPositions.map((p, i) => (
+          <circle
+            key={`n${i}`}
+            cx={200 + p.x}
+            cy={200 + p.y}
+            r="4.4"
+            fill="var(--color-muted-foreground)"
+            className="nucleon-jiggle"
+            style={{ animationDelay: `${p.delay}s` }}
+          />
+        ))}
+
+        {/* Protons (brighter) */}
+        {protonPositions.map((p, i) => (
+          <circle
+            key={`p${i}`}
+            cx={200 + p.x}
+            cy={200 + p.y}
+            r="5"
+            fill="var(--color-foreground)"
+            className="nucleon-jiggle"
+            style={{ animationDelay: `${p.delay}s` }}
+          />
+        ))}
+
+        {/* Tiny highlight on nucleus */}
+        <circle cx="192" cy="194" r="6" fill="var(--color-primary)" opacity="0.35" />
       </svg>
       <p className="mt-2 text-center text-xs text-muted-foreground">
-        Schematic, not to scale. Bright nucleons are protons; dimmer ones are neutrons.
+        Schematic, not to scale. Bright nucleons are protons; dimmer ones are neutrons. Electrons orbit.
       </p>
     </div>
   );
