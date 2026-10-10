@@ -25,7 +25,7 @@ export function FissionLab() {
         tRef.current = 0;
         setFlash(true);
         setPhase("split");
-        setTimeout(() => setFlash(false), 400);
+        setTimeout(() => setFlash(false), 450);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -58,6 +58,13 @@ export function FissionLab() {
             </filter>
           </defs>
 
+          {/* Background grid hint */}
+          <g stroke="currentColor" strokeOpacity="0.04" strokeWidth="0.5">
+            {[80, 160, 240].map((y) => (
+              <line key={y} x1="20" y1={y} x2="620" y2={y} />
+            ))}
+          </g>
+
           <text
             x="24"
             y="36"
@@ -69,15 +76,52 @@ export function FissionLab() {
           </text>
 
           {flash && (
-            <circle cx="320" cy="140" fill="var(--color-primary)" opacity="0.7">
-              <animate attributeName="r" from="12" to="110" dur="0.35s" fill="freeze" />
-              <animate attributeName="opacity" from="0.75" to="0" dur="0.35s" fill="freeze" />
-            </circle>
+            <>
+              <circle cx="320" cy="140" fill="var(--color-primary)" opacity="0.7">
+                <animate attributeName="r" from="12" to="120" dur="0.4s" fill="freeze" />
+                <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" fill="freeze" />
+              </circle>
+              {/* Gamma rays */}
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                const rad = (deg * Math.PI) / 180;
+                return (
+                  <line
+                    key={deg}
+                    x1="320"
+                    y1="140"
+                    x2={320 + Math.cos(rad) * 100}
+                    y2={140 + Math.sin(rad) * 100}
+                    stroke="var(--color-warn)"
+                    strokeWidth="1.5"
+                    strokeOpacity="0.7"
+                  >
+                    <animate attributeName="stroke-opacity" from="0.8" to="0" dur="0.45s" fill="freeze" />
+                    <animate attributeName="x2" from="320" to={String(320 + Math.cos(rad) * 130)} dur="0.45s" fill="freeze" />
+                    <animate attributeName="y2" from="140" to={String(140 + Math.sin(rad) * 130)} dur="0.45s" fill="freeze" />
+                  </line>
+                );
+              })}
+            </>
           )}
 
           <Nucleus phase={phase} />
           {(phase === "idle" || phase === "approach") && <Incoming phase={phase} />}
           {phase === "split" && <Fragments n={neutrons} />}
+
+          {phase === "split" && (
+            <text
+              x="320"
+              y="260"
+              textAnchor="middle"
+              fill="var(--color-warn)"
+              fontSize="13"
+              fontFamily="var(--font-mono)"
+              opacity="0"
+            >
+              ~200 MeV released
+              <animate attributeName="opacity" from="0" to="0.9" dur="0.5s" begin="0.3s" fill="freeze" />
+            </text>
+          )}
         </svg>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -109,7 +153,6 @@ export function FissionLab() {
 function Incoming({ phase }: { phase: "idle" | "approach" }) {
   return (
     <g>
-      {/* trail */}
       {phase === "approach" && (
         <line
           x1="36"
@@ -121,7 +164,7 @@ function Incoming({ phase }: { phase: "idle" | "approach" }) {
           strokeWidth="2"
           strokeDasharray="4 6"
         >
-          <animate attributeName="stroke-opacity" from="0.25" to="0" dur="0.85s" fill="freeze" />
+          <animate attributeName="stroke-opacity" from="0.3" to="0" dur="0.85s" fill="freeze" />
         </line>
       )}
       <circle cx="36" cy="140" r="6.5" fill="currentColor" filter="url(#softGlow)">
@@ -139,7 +182,7 @@ function Nucleus({ phase }: { phase: Phase }) {
   if (phase === "split") return null;
   const wobble = phase === "excited";
   return (
-    <g transform="translate(320 140)">
+    <g transform="translate(320 140)" className={phase === "idle" ? "breathe" : undefined}>
       <circle r="55" fill="url(#nucleusGlow)" />
       <ellipse
         rx={wobble ? 48 : 40}
@@ -154,49 +197,63 @@ function Nucleus({ phase }: { phase: Phase }) {
           </>
         ) : null}
       </ellipse>
-      {/* internal nucleons */}
+      {/* Internal nucleons */}
       <circle cx="-10" cy="-6" r="7.5" fill="var(--color-primary)" />
       <circle cx="12" cy="8" r="7" fill="var(--color-muted-foreground)" />
       <circle cx="4" cy="-12" r="6.5" fill="var(--color-primary)" />
       <circle cx="-6" cy="10" r="6" fill="var(--color-muted-foreground)" />
       <circle cx="14" cy="-4" r="5.5" fill="var(--color-primary)" opacity="0.8" />
+      <circle cx="-14" cy="4" r="5" fill="var(--color-muted-foreground)" opacity="0.75" />
     </g>
   );
 }
 
 function Fragments({ n }: { n: number }) {
-  const neutronAngles = Array.from({ length: n }, (_, i) => -50 + i * (100 / Math.max(1, n - 1)));
+  const neutronAngles = Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1)) + (Math.random() - 0.5) * 12);
   return (
     <g>
-      {/* lighter fragment */}
+      {/* Lighter fragment with internal structure */}
       <g>
         <ellipse cx="320" cy="140" rx="26" ry="19" fill="var(--color-foreground)">
-          <animate attributeName="cx" from="320" to="130" dur="0.9s" fill="freeze" />
-          <animate attributeName="cy" from="140" to="78" dur="0.9s" fill="freeze" />
-          <animate attributeName="rx" from="26" to="22" dur="0.9s" fill="freeze" />
+          <animate attributeName="cx" from="320" to="125" dur="0.95s" fill="freeze" />
+          <animate attributeName="cy" from="140" to="72" dur="0.95s" fill="freeze" />
+          <animate attributeName="rx" from="26" to="22" dur="0.95s" fill="freeze" />
+          <animate attributeName="opacity" from="1" to="0.92" dur="0.95s" fill="freeze" />
         </ellipse>
-        <text x="100" y="62" fill="var(--color-muted-foreground)" fontSize="11">
+        <circle cx="320" cy="140" r="4" fill="var(--color-primary)">
+          <animate attributeName="cx" from="320" to="120" dur="0.95s" fill="freeze" />
+          <animate attributeName="cy" from="140" to="68" dur="0.95s" fill="freeze" />
+        </circle>
+        <text x="95" y="56" fill="var(--color-muted-foreground)" fontSize="11">
           lighter fragment
         </text>
       </g>
 
-      {/* heavier fragment */}
+      {/* Heavier fragment */}
       <g>
         <ellipse cx="320" cy="140" rx="30" ry="22" fill="var(--color-foreground)">
-          <animate attributeName="cx" from="320" to="520" dur="0.9s" fill="freeze" />
-          <animate attributeName="cy" from="140" to="205" dur="0.9s" fill="freeze" />
-          <animate attributeName="rx" from="30" to="26" dur="0.9s" fill="freeze" />
+          <animate attributeName="cx" from="320" to="525" dur="0.95s" fill="freeze" />
+          <animate attributeName="cy" from="140" to="210" dur="0.95s" fill="freeze" />
+          <animate attributeName="rx" from="30" to="26" dur="0.95s" fill="freeze" />
         </ellipse>
-        <text x="490" y="240" fill="var(--color-muted-foreground)" fontSize="11">
+        <circle cx="320" cy="140" r="4.5" fill="var(--color-primary)">
+          <animate attributeName="cx" from="320" to="530" dur="0.95s" fill="freeze" />
+          <animate attributeName="cy" from="140" to="205" dur="0.95s" fill="freeze" />
+        </circle>
+        <circle cx="320" cy="140" r="3.5" fill="var(--color-muted-foreground)">
+          <animate attributeName="cx" from="320" to="518" dur="0.95s" fill="freeze" />
+          <animate attributeName="cy" from="140" to="216" dur="0.95s" fill="freeze" />
+        </circle>
+        <text x="495" y="245" fill="var(--color-muted-foreground)" fontSize="11">
           heavier fragment
         </text>
       </g>
 
-      {/* free neutrons with trails */}
+      {/* Free neutrons */}
       {neutronAngles.map((deg, i) => {
         const rad = (deg * Math.PI) / 180;
-        const tx = 320 + Math.cos(rad) * 180;
-        const ty = 140 + Math.sin(rad) * 110;
+        const tx = 320 + Math.cos(rad) * (160 + i * 15);
+        const ty = 140 + Math.sin(rad) * (95 + i * 12);
         return (
           <g key={i}>
             <line
@@ -209,11 +266,11 @@ function Fragments({ n }: { n: number }) {
               strokeWidth="1.5"
               strokeDasharray="3 5"
             >
-              <animate attributeName="stroke-opacity" from="0.35" to="0" dur="0.8s" fill="freeze" />
+              <animate attributeName="stroke-opacity" from="0.4" to="0" dur="0.85s" fill="freeze" />
             </line>
             <circle r="5.5" fill="currentColor" filter="url(#softGlow)" cx="320" cy="140">
-              <animate attributeName="cx" from="320" to={String(tx)} dur="0.75s" fill="freeze" />
-              <animate attributeName="cy" from="140" to={String(ty)} dur="0.75s" fill="freeze" />
+              <animate attributeName="cx" from="320" to={String(tx)} dur="0.8s" fill="freeze" />
+              <animate attributeName="cy" from="140" to={String(ty)} dur="0.8s" fill="freeze" />
             </circle>
           </g>
         );
