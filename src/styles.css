@@ -257,9 +257,9 @@
   animation: core-pulse 1.8s ease-in-out infinite;
 }
 
+/* transform-origin is set inline per turbine group (HP/LP/pump/gen) */
 .turbine-spin {
   animation: turbine-spin 1.2s linear infinite;
-  transform-origin: 314px 236px;
 }
 
 .coolant-flow {
@@ -274,6 +274,15 @@
 
 .chart-pulse {
   animation: chart-pulse 3s ease-in-out infinite;
+}
+
+.lab-caption {
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--color-secondary) 60%, transparent);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-muted-foreground);
 }
 
 .stagger-in > * {
