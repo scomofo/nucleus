@@ -137,21 +137,28 @@ const ReactorSchematic = memo(function ReactorSchematic({ rod, power, hot, tcool
   const steams = useMemo(() => Array.from({ length: Math.min(10, Math.floor(power * 12) + 3) }, (_, i) => ({ x: 78 + (i % 6) * 24 + (i % 3) * 4, delay: (i * 0.28) % 2.6, dur: 1.6 + (i % 4) * 0.35 })), [power]);
   const neutrons = useMemo(() => Array.from({ length: Math.min(16, Math.floor(power * 16) + 4) }, (_, i) => ({ x: 76 + (i * 13) % 148, y: 105 + ((i * 19) % 160), delay: (i * 0.18) % 2, nx: ((i * 7) % 20) - 10, ny: ((i * 11) % 28) - 14 })), [power]);
   const fuelCells = useMemo(() => { const cells: { x: number; y: number }[] = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) cells.push({ x: 78 + c * 24, y: 108 + r * 32 }); return cells; }, []);
-  const spinDur = Math.max(0.18, 1.6 - power * 1.3);
+  const spinDur = Math.max(0.16, 1.5 - power * 1.25);
 
   return (
     <div className="rounded-xl bg-card p-3 shadow-border">
-      <svg viewBox="0 0 400 460" className="h-auto w-full">
+      <svg viewBox="0 0 410 470" className="h-auto w-full">
         <defs>
           <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor={coreColor} stopOpacity={glow} /><stop offset="100%" stopColor={coreColor} stopOpacity="0" /></radialGradient>
           <linearGradient id="coolantGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor={coolHue} stopOpacity="0.6" /><stop offset="100%" stopColor={coolHue} stopOpacity="0.18" /></linearGradient>
           <linearGradient id="secondaryGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.35" /><stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0.1" /></linearGradient>
-          <linearGradient id="casingGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-muted-foreground)" stopOpacity="0.25" />
-            <stop offset="40%" stopColor="var(--color-secondary)" stopOpacity="1" />
-            <stop offset="100%" stopColor="var(--color-muted-foreground)" stopOpacity="0.2" />
+          <linearGradient id="steelGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-muted-foreground)" stopOpacity="0.35" />
+            <stop offset="35%" stopColor="var(--color-secondary)" stopOpacity="1" />
+            <stop offset="65%" stopColor="var(--color-secondary)" stopOpacity="1" />
+            <stop offset="100%" stopColor="var(--color-muted-foreground)" stopOpacity="0.3" />
           </linearGradient>
-          <clipPath id="turbineClip"><ellipse cx="300" cy="355" rx="58" ry="22" /></clipPath>
+          <linearGradient id="lagGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-border)" stopOpacity="0.8" />
+            <stop offset="50%" stopColor="var(--color-secondary)" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="var(--color-border)" stopOpacity="0.7" />
+          </linearGradient>
+          <clipPath id="hpClip"><ellipse cx="278" cy="350" rx="28" ry="16" /></clipPath>
+          <clipPath id="lpClip"><ellipse cx="328" cy="350" rx="36" ry="22" /></clipPath>
         </defs>
 
         {/* Warning lights */}
@@ -210,7 +217,7 @@ const ReactorSchematic = memo(function ReactorSchematic({ rod, power, hot, tcool
           </line>
         ))}
         <text x="302" y="278" fill="var(--color-muted-foreground)" fontSize="8">S/G</text>
-        <path d="M350 240 H368 V320" fill="none" stroke="url(#secondaryGrad)" strokeWidth="3" strokeDasharray="5 4">
+        <path d="M350 240 H370 V318" fill="none" stroke="url(#secondaryGrad)" strokeWidth="3" strokeDasharray="5 4">
           <animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.6s" repeatCount="indefinite" />
         </path>
         <g transform="translate(305 125)">
@@ -222,100 +229,142 @@ const ReactorSchematic = memo(function ReactorSchematic({ rod, power, hot, tcool
         </g>
         <text x="322" y="148" fill="var(--color-muted-foreground)" fontSize="8">pump</text>
 
-        {/* ===== REALISTIC MULTI-STAGE STEAM TURBINE (side view) ===== */}
-        {/* Pedestal */}
-        <rect x="248" y="378" width="110" height="8" rx="2" fill="var(--color-border)" opacity="0.6" />
-        <rect x="255" y="372" width="12" height="8" fill="var(--color-muted-foreground)" opacity="0.4" />
-        <rect x="340" y="372" width="12" height="8" fill="var(--color-muted-foreground)" opacity="0.4" />
+        {/* ========== REALISTIC STEAM TURBINE ==========
+            Side elevation: HP barrel → crossover → LP barrel → exhaust → gen
+        */}
 
-        {/* Outer casing — horizontal barrel, slightly larger on LP (right) end */}
-        <ellipse cx="300" cy="355" rx="58" ry="24" fill="url(#casingGrad)" stroke="var(--color-border)" strokeWidth="1.2" />
-        {/* Casing flange rings */}
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const x = 252 + i * 19;
-          const ry = 18 + i * 1.1;
-          return (
-            <ellipse key={i} cx={x} cy="355" rx="3" ry={ry} fill="none" stroke="var(--color-border)" strokeWidth="1" opacity="0.55" />
-          );
-        })}
+        {/* Concrete foundation */}
+        <rect x="242" y="380" width="150" height="12" rx="2" fill="var(--color-border)" opacity="0.55" />
+        <rect x="248" y="374" width="14" height="8" rx="1" fill="var(--color-muted-foreground)" opacity="0.35" />
+        <rect x="300" y="374" width="14" height="8" rx="1" fill="var(--color-muted-foreground)" opacity="0.35" />
+        <rect x="360" y="374" width="14" height="8" rx="1" fill="var(--color-muted-foreground)" opacity="0.35" />
 
-        {/* Steam inlet (from S/G) into HP end */}
-        <path d="M268 320 L268 332 L275 338 L282 332 L282 320" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
-        <line x1="275" y1="300" x2="275" y2="320" stroke="var(--color-primary)" strokeWidth="2.5" opacity="0.5" />
-        {power > 0.05 && [0, 1, 2].map((i) => (
-          <circle key={`in-${i}`} cx={273 + (i % 2)} cy="310" r="1.4" fill="var(--color-primary)" opacity="0.55">
-            <animate attributeName="cy" values="308;336" dur={`${0.55 + i * 0.12}s`} begin={`${i * 0.18}s`} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.7;0.25;0" dur={`${0.55 + i * 0.12}s`} begin={`${i * 0.18}s`} repeatCount="indefinite" />
-          </circle>
+        {/* --- HP section (smaller diameter) --- */}
+        <ellipse cx="278" cy="350" rx="30" ry="17" fill="url(#lagGrad)" stroke="var(--color-border)" strokeWidth="1.1" />
+        {/* Split joint (horizontal flange) */}
+        <line x1="250" y1="350" x2="306" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="1.2" opacity="0.5" />
+        {/* Flange bolts along joint */}
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <circle key={`hp-b-${i}`} cx={254 + i * 8} cy="350" r="1.3" fill="var(--color-muted-foreground)" opacity="0.55" />
+        ))}
+        {/* Vertical casing ribs */}
+        {[0, 1, 2].map((i) => (
+          <ellipse key={`hp-r-${i}`} cx={262 + i * 14} cy="350" rx="2" ry="14" fill="none" stroke="var(--color-border)" strokeWidth="0.9" opacity="0.5" />
         ))}
 
-        {/* Internal rotor stages (clipped to casing) */}
-        <g clipPath="url(#turbineClip)">
-          {/* Shaft */}
-          <line x1="245" y1="355" x2="360" y2="355" stroke="var(--color-muted-foreground)" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
-          {/* Rotating blade disks — 6 stages, increasing diameter toward LP */}
-          <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "300px 355px" }}>
-            {[0, 1, 2, 3, 4, 5].map((i) => {
-              const x = 258 + i * 15;
-              const r = 9 + i * 1.8;
+        {/* HP internal stages */}
+        <g clipPath="url(#hpClip)">
+          <line x1="250" y1="350" x2="308" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="3" opacity="0.65" />
+          <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "278px 350px" }}>
+            {[0, 1, 2, 3].map((i) => {
+              const x = 260 + i * 10;
+              const r = 7 + i * 1.2;
               return (
                 <g key={i}>
-                  <ellipse cx={x} cy="355" rx="2.2" ry={r} fill="var(--color-foreground)" opacity="0.55" />
-                  {/* blade hints */}
-                  <line x1={x} y1={355 - r} x2={x} y2={355 + r} stroke="var(--color-primary)" strokeWidth="0.8" opacity="0.4" />
+                  <ellipse cx={x} cy="350" rx="1.8" ry={r} fill="var(--color-foreground)" opacity="0.6" />
+                  <line x1={x} y1={350 - r + 1} x2={x} y2={350 + r - 1} stroke="var(--color-primary)" strokeWidth="0.7" opacity="0.45" />
                 </g>
               );
             })}
           </g>
-          {/* Stationary diaphragms between stages */}
-          {[0, 1, 2, 3, 4].map((i) => {
-            const x = 266 + i * 15;
-            const r = 11 + i * 1.6;
-            return <ellipse key={i} cx={x} cy="355" rx="1.2" ry={r} fill="none" stroke="var(--color-border)" strokeWidth="1" opacity="0.45" />;
-          })}
         </g>
 
-        {/* Exhaust (LP end) — diffuser to condenser direction */}
-        <path d="M350 340 Q368 355 350 370" fill="none" stroke="var(--color-border)" strokeWidth="1.5" opacity="0.6" />
-        <path d="M352 345 L375 345 L375 365 L352 365" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" opacity="0.8" />
-        {power > 0.08 && [0, 1, 2, 3].map((i) => (
-          <circle key={`ex-${i}`} cx={360 + (i % 2) * 4} cy="355" r="1.6" fill="var(--color-primary)" opacity="0.35">
-            <animate attributeName="cx" values={`${358};${378}`} dur={`${0.9 + i * 0.15}s`} begin={`${i * 0.2}s`} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0.5;0.15;0" dur={`${0.9 + i * 0.15}s`} begin={`${i * 0.2}s`} repeatCount="indefinite" />
-            <animate attributeName="r" values="1.2;2.5;1.8" dur={`${0.9 + i * 0.15}s`} begin={`${i * 0.2}s`} repeatCount="indefinite" />
+        {/* HP bearing / gland */}
+        <rect x="246" y="342" width="8" height="16" rx="2" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
+
+        {/* Steam chest / stop valve on top of HP */}
+        <rect x="268" y="322" width="20" height="12" rx="2" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
+        <rect x="273" y="312" width="10" height="12" rx="1" fill="var(--color-muted-foreground)" opacity="0.4" />
+        <line x1="278" y1="300" x2="278" y2="312" stroke="var(--color-primary)" strokeWidth="2.5" opacity="0.55" />
+        {power > 0.05 && [0, 1, 2].map((i) => (
+          <circle key={`in-${i}`} cx={276 + (i % 2)} cy="308" r="1.3" fill="var(--color-primary)" opacity="0.55">
+            <animate attributeName="cy" values="306;328" dur={`${0.5 + i * 0.12}s`} begin={`${i * 0.16}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.7;0.2;0" dur={`${0.5 + i * 0.12}s`} begin={`${i * 0.16}s`} repeatCount="indefinite" />
           </circle>
         ))}
 
-        {/* Coupling / shaft to generator */}
-        <line x1="358" y1="355" x2="378" y2="355" stroke="var(--color-muted-foreground)" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
-        <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "368px 355px" }}>
-          <line x1="364" y1="351" x2="372" y2="359" stroke="var(--color-foreground)" strokeWidth="1" opacity="0.45" />
-          <line x1="364" y1="359" x2="372" y2="351" stroke="var(--color-foreground)" strokeWidth="1" opacity="0.45" />
+        {/* Crossover pipe HP → LP */}
+        <path d="M306 342 C318 330 318 330 322 342" fill="none" stroke="var(--color-border)" strokeWidth="3" opacity="0.7" />
+        <path d="M306 358 C318 370 318 370 322 358" fill="none" stroke="var(--color-border)" strokeWidth="3" opacity="0.7" />
+
+        {/* --- LP section (larger diameter) --- */}
+        <ellipse cx="328" cy="350" rx="38" ry="23" fill="url(#lagGrad)" stroke="var(--color-border)" strokeWidth="1.1" />
+        <line x1="292" y1="350" x2="364" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="1.2" opacity="0.5" />
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <circle key={`lp-b-${i}`} cx={296 + i * 8} cy="350" r="1.3" fill="var(--color-muted-foreground)" opacity="0.55" />
+        ))}
+        {[0, 1, 2, 3].map((i) => (
+          <ellipse key={`lp-r-${i}`} cx={306 + i * 14} cy="350" rx="2.2" ry={18 + i * 0.8} fill="none" stroke="var(--color-border)" strokeWidth="0.9" opacity="0.5" />
+        ))}
+
+        {/* LP internal stages — larger disks */}
+        <g clipPath="url(#lpClip)">
+          <line x1="292" y1="350" x2="364" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="3.5" opacity="0.65" />
+          <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "328px 350px" }}>
+            {[0, 1, 2, 3, 4].map((i) => {
+              const x = 304 + i * 11;
+              const r = 11 + i * 1.6;
+              return (
+                <g key={i}>
+                  <ellipse cx={x} cy="350" rx="2" ry={r} fill="var(--color-foreground)" opacity="0.55" />
+                  <line x1={x} y1={350 - r + 1} x2={x} y2={350 + r - 1} stroke="var(--color-primary)" strokeWidth="0.7" opacity="0.4" />
+                </g>
+              );
+            })}
+          </g>
+          {/* Diaphragms */}
+          {[0, 1, 2, 3].map((i) => (
+            <ellipse key={i} cx={310 + i * 11} cy="350" rx="1" ry={13 + i * 1.4} fill="none" stroke="var(--color-border)" strokeWidth="0.9" opacity="0.4" />
+          ))}
+        </g>
+
+        {/* LP bearing */}
+        <rect x="360" y="340" width="8" height="20" rx="2" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" />
+
+        {/* Exhaust hood → condenser direction */}
+        <path d="M350 332 Q372 350 350 368" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="1" opacity="0.85" />
+        <path d="M358 338 L380 338 L380 362 L358 362" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.8" opacity="0.7" />
+        {power > 0.08 && [0, 1, 2, 3].map((i) => (
+          <circle key={`ex-${i}`} cx={365 + (i % 2) * 5} cy="350" r="1.5" fill="var(--color-primary)" opacity="0.35">
+            <animate attributeName="cx" values="360;382" dur={`${0.85 + i * 0.14}s`} begin={`${i * 0.18}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.5;0.12;0" dur={`${0.85 + i * 0.14}s`} begin={`${i * 0.18}s`} repeatCount="indefinite" />
+            <animate attributeName="r" values="1.2;2.4;1.6" dur={`${0.85 + i * 0.14}s`} begin={`${i * 0.18}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+
+        {/* Rigid coupling + shaft to generator */}
+        <line x1="368" y1="350" x2="388" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+        <circle cx="378" cy="350" r="5" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="1" />
+        <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "378px 350px" }}>
+          <line x1="374" y1="346" x2="382" y2="354" stroke="var(--color-foreground)" strokeWidth="1" opacity="0.5" />
+          <line x1="374" y1="354" x2="382" y2="346" stroke="var(--color-foreground)" strokeWidth="1" opacity="0.5" />
         </g>
 
         {/* Generator */}
-        <rect x="376" y="340" width="20" height="30" rx="3" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.9" />
-        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${Math.max(0.22, 1.5 - power * 1.15)}s`, transformOrigin: "386px 355px" }}>
-          <circle cx="386" cy="355" r="8" fill="none" stroke="var(--color-foreground)" strokeWidth="1.1" opacity="0.5" />
-          <line x1="386" y1="348" x2="386" y2="362" stroke="var(--color-foreground)" strokeWidth="1.1" />
-          <line x1="379" y1="355" x2="393" y2="355" stroke="var(--color-foreground)" strokeWidth="1.1" />
+        <rect x="386" y="336" width="22" height="28" rx="3" fill="url(#steelGrad)" stroke="var(--color-border)" strokeWidth="0.9" />
+        <line x1="386" y1="350" x2="408" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="1" opacity="0.4" />
+        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${Math.max(0.2, 1.4 - power * 1.1)}s`, transformOrigin: "397px 350px" }}>
+          <circle cx="397" cy="350" r="8" fill="none" stroke="var(--color-foreground)" strokeWidth="1.1" opacity="0.5" />
+          <line x1="397" y1="343" x2="397" y2="357" stroke="var(--color-foreground)" strokeWidth="1.1" />
+          <line x1="390" y1="350" x2="404" y2="350" stroke="var(--color-foreground)" strokeWidth="1.1" />
         </g>
         {[0, 1, 2].map((i) => (
-          <circle key={i} cx={380 + i * 6} cy="375" r="2" fill={power > 0.1 ? "var(--color-ok)" : "var(--color-border)"} opacity={power > 0.1 ? 0.9 : 0.35}>
+          <circle key={i} cx={390 + i * 7} cy="370" r="2.2" fill={power > 0.1 ? "var(--color-ok)" : "var(--color-border)"} opacity={power > 0.1 ? 0.9 : 0.35}>
             {power > 0.1 && <animate attributeName="opacity" values="0.4;1;0.4" dur={`${0.7 + i * 0.12}s`} repeatCount="indefinite" />}
           </circle>
         ))}
 
-        <text x="268" y="400" fill="var(--color-muted-foreground)" fontSize="9">HP → LP steam turbine</text>
-        <text x="376" y="400" fill="var(--color-muted-foreground)" fontSize="8">gen</text>
+        <text x="258" y="400" fill="var(--color-muted-foreground)" fontSize="8">HP</text>
+        <text x="318" y="400" fill="var(--color-muted-foreground)" fontSize="8">LP</text>
+        <text x="386" y="400" fill="var(--color-muted-foreground)" fontSize="8">gen</text>
 
         <text x="62" y="362" fill="var(--color-muted-foreground)" fontSize="10">{hot ? "protection margin thin" : scram ? "scram inserted" : "vessel · rods · steam · flux · loop"}</text>
-        <rect x="58" y="412" width="200" height="7" rx="3.5" fill="var(--color-secondary)" />
-        <rect x="58" y="412" width={Math.min(200, power * 200)} height="7" rx="3.5" fill={hot ? "var(--color-warn)" : "var(--color-primary)"} opacity="0.9">
+        <rect x="58" y="418" width="200" height="7" rx="3.5" fill="var(--color-secondary)" />
+        <rect x="58" y="418" width={Math.min(200, power * 200)} height="7" rx="3.5" fill={hot ? "var(--color-warn)" : "var(--color-primary)"} opacity="0.9">
           <animate attributeName="opacity" values="0.75;0.95;0.75" dur="1.8s" repeatCount="indefinite" />
         </rect>
-        <text x="58" y="434" fill="var(--color-muted-foreground)" fontSize="9">power</text>
-        <text x="230" y="434" fill="var(--color-muted-foreground)" fontSize="9" textAnchor="end">{(power * 100).toFixed(0)}%</text>
+        <text x="58" y="440" fill="var(--color-muted-foreground)" fontSize="9">power</text>
+        <text x="230" y="440" fill="var(--color-muted-foreground)" fontSize="9" textAnchor="end">{(power * 100).toFixed(0)}%</text>
       </svg>
     </div>
   );
