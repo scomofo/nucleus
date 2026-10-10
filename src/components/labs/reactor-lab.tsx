@@ -8,8 +8,6 @@ class ReactorAudio {
   private ctx: AudioContext | null = null;
   private muted = false;
 
-  constructor() {}
-
   public toggleMute(): boolean {
     this.muted = !this.muted;
     return this.muted;
@@ -109,11 +107,8 @@ export function ReactorLab() {
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      // High-precision physics step executes on every RAF frame
       step(sim.current, dt);
 
-      // Throttle React state updates to ~30 FPS (33ms) to prevent excessive React re-renders (~50-75% reduction)
-      // while preserving smooth physics math in sim.current.
       if (now - lastUI >= 33) {
         lastUI = now;
         setView({ ...sim.current });
@@ -131,7 +126,6 @@ export function ReactorLab() {
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
-      // Ensure the latest physics state is flushed to UI on pause/unmount
       setView({ ...sim.current });
     };
   }, [running]);
@@ -148,7 +142,7 @@ export function ReactorLab() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <ReactorSchematic rod={view.rod} power={view.n} hot={warn} />
+      <ReactorSchematic rod={view.rod} power={view.n} hot={warn} tcool={view.tcool} />
       <div className="flex flex-col gap-5">
         <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
           Control room
@@ -251,7 +245,6 @@ function step(s: Sim, dt: number) {
   s.tcool += ((s.tfuel - s.tcool) * 0.55 - (s.tcool - 288) * 1.35) * dt;
 }
 
-// Memoize Gauge component to avoid DOM reconciliation when formatted text values remain identical across ticks
 const Gauge = memo(function Gauge({
   label,
   value,
@@ -269,22 +262,42 @@ const Gauge = memo(function Gauge({
   );
 });
 
-// Memoize ReactorSchematic SVG component to prevent re-rendering when schematic props are unchanged
 const ReactorSchematic = memo(function ReactorSchematic({
   rod,
   power,
   hot,
+  tcool,
 }: {
   rod: number;
   power: number;
   hot: boolean;
+  tcool: number;
 }) {
   const insert = rod / 100;
-  const glow = 0.12 + power * 0.45;
+  const glow = 0.14 + power * 0.55;
+  const coolHue = tcool > 320 ? "var(--color-warn)" : "var(--color-primary)";
+
   return (
     <div className="rounded-xl bg-card p-3 shadow-border">
       <svg viewBox="0 0 360 420" className="h-auto w-full">
+        <defs>
+          <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={glow} />
+            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="coolantGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={coolHue} stopOpacity="0.5" />
+            <stop offset="100%" stopColor={coolHue} stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+
+        {/* Vessel */}
         <rect x="48" y="36" width="200" height="300" rx="16" fill="var(--color-secondary)" />
+
+        {/* Core glow */}
+        <ellipse cx="148" cy="188" rx="90" ry="110" fill="url(#coreGlow)" className="core-pulse" style={{ "--glow-base": glow } as React.CSSProperties} />
+
+        {/* Core region */}
         <rect
           x="64"
           y="88"
@@ -292,48 +305,87 @@ const ReactorSchematic = memo(function ReactorSchematic({
           height="200"
           rx="8"
           fill="var(--color-primary)"
-          opacity={glow}
+          opacity={glow * 0.55}
         />
+
         <text x="78" y="78" fill="var(--color-muted-foreground)" fontSize="11">
           core
         </text>
+
+        {/* Control rods */}
         {[0, 1, 2, 3, 4].map((i) => {
           const x = 84 + i * 30;
           const y = 88 + insert * 150;
           return (
-            <rect
-              key={i}
-              x={x}
-              y={y}
-              width="10"
-              height="200"
-              rx="2"
-              fill="var(--color-foreground)"
-              opacity="0.85"
-            />
+            <g key={i}>
+              <rect
+                x={x}
+                y={y}
+                width="10"
+                height="200"
+                rx="2"
+                fill="var(--color-foreground)"
+                opacity="0.88"
+              >
+                <animate
+                  attributeName="y"
+                  to={String(y)}
+                  dur="0.35s"
+                  fill="freeze"
+                />
+              </rect>
+              {/* rod tip highlight */}
+              <rect x={x} y={y} width="10" height="6" rx="1" fill="var(--color-primary)" opacity="0.6" />
+            </g>
           );
         })}
+
+        {/* Coolant loop */}
         <path
           d="M248 160 H300 V88 H328 V200 H300 V168 H248"
           fill="none"
-          stroke="var(--color-primary)"
-          strokeWidth="3"
+          stroke="url(#coolantGrad)"
+          strokeWidth="4"
+          className="coolant-flow"
         />
+
+        {/* Steam generator / turbine */}
         <rect x="292" y="200" width="44" height="72" rx="6" fill="var(--color-secondary)" />
         <text x="286" y="292" fill="var(--color-muted-foreground)" fontSize="10">
           turbine
         </text>
-        <circle
-          cx="314"
-          cy="236"
-          r="16"
-          fill="none"
-          stroke="var(--color-foreground)"
-          strokeWidth="2"
-        />
+
+        {/* Spinning turbine blades */}
+        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${Math.max(0.4, 2.2 - power * 1.4)}s` }}>
+          <circle
+            cx="314"
+            cy="236"
+            r="16"
+            fill="none"
+            stroke="var(--color-foreground)"
+            strokeWidth="2"
+          />
+          <line x1="314" y1="220" x2="314" y2="252" stroke="var(--color-foreground)" strokeWidth="1.5" />
+          <line x1="298" y1="236" x2="330" y2="236" stroke="var(--color-foreground)" strokeWidth="1.5" />
+          <line x1="303" y1="225" x2="325" y2="247" stroke="var(--color-foreground)" strokeWidth="1.2" />
+          <line x1="325" y1="225" x2="303" y2="247" stroke="var(--color-foreground)" strokeWidth="1.2" />
+        </g>
+
         <text x="58" y="360" fill="var(--color-muted-foreground)" fontSize="11">
           {hot ? "protection margin thin" : "vessel · rods · steam"}
         </text>
+
+        {/* Power indicator bar */}
+        <rect x="48" y="380" width="200" height="6" rx="3" fill="var(--color-secondary)" />
+        <rect
+          x="48"
+          y="380"
+          width={Math.min(200, power * 200)}
+          height="6"
+          rx="3"
+          fill={hot ? "var(--color-warn)" : "var(--color-primary)"}
+          opacity="0.8"
+        />
       </svg>
     </div>
   );
