@@ -74,32 +74,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .orbit,
-  .orbit-slow,
-  .orbit-fast,
-  .electron-orbit,
-  .nucleon-jiggle,
-  .core-pulse,
-  .turbine-spin,
-  .coolant-flow,
-  .decay-particle,
-  .steam-rise,
-  .neutron-flux,
-  .breathe,
-  .gamma-flash,
-  .chart-pulse {
-    animation: none !important;
-  }
-
-  .stagger-in > * {
-    animation: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-  }
-}
-
 @keyframes orbit-spin {
   to {
     transform: rotate(360deg);
