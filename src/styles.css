@@ -229,6 +229,62 @@
   }
 }
 
+@keyframes fuel-pin-glow {
+  0%, 100% {
+    opacity: var(--pin-base, 0.25);
+  }
+  50% {
+    opacity: calc(var(--pin-base, 0.25) + 0.2);
+  }
+}
+
+@keyframes fission-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  15% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes heat-shimmer {
+  0%, 100% {
+    opacity: 0.12;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes channel-flow {
+  0% {
+    stroke-dashoffset: 20;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flux-drift {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: var(--flux-peak, 0.7);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .orbit {
   animation: orbit-spin 18s linear infinite;
   transform-origin: center;
@@ -257,7 +313,6 @@
   animation: core-pulse 1.8s ease-in-out infinite;
 }
 
-/* transform-origin is set inline per turbine group (HP/LP/pump/gen) */
 .turbine-spin {
   animation: turbine-spin 1.2s linear infinite;
 }
@@ -274,6 +329,37 @@
 
 .chart-pulse {
   animation: chart-pulse 3s ease-in-out infinite;
+}
+
+.fuel-pin {
+  animation: fuel-pin-glow var(--pin-dur, 2.2s) ease-in-out infinite;
+  animation-delay: var(--pin-delay, 0s);
+}
+
+.fission-spark {
+  animation: fission-spark var(--spark-dur, 1.4s) ease-out infinite;
+  animation-delay: var(--spark-delay, 0s);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.heat-shimmer {
+  animation: heat-shimmer 2.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.channel-flow {
+  stroke-dasharray: 4 6;
+  animation: channel-flow 1.1s linear infinite;
+}
+
+.flux-particle {
+  animation: flux-drift var(--flux-dur, 2s) ease-in-out infinite;
+  animation-delay: var(--flux-delay, 0s);
+}
+
+.rod-slide {
+  transition: y 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lab-caption {
