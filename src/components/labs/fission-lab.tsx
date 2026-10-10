@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { labAudio } from "@/lib/lab-audio";
 
 type Phase = "idle" | "approach" | "excited" | "split";
 
 export function FissionLab() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [neutrons, setNeutrons] = useState(3);
+  const [delayed, setDelayed] = useState(0);
+  const [energyMeV, setEnergyMeV] = useState(0);
   const tRef = useRef(0);
   const [flash, setFlash] = useState(false);
 
@@ -24,7 +27,24 @@ export function FissionLab() {
       } else if (phase === "excited" && t > 0.7) {
         tRef.current = 0;
         setFlash(true);
+        labAudio.fissionTick();
         setPhase("split");
+        // Animate energy tally
+        let e = 0;
+        const target = 195 + Math.floor(Math.random() * 10);
+        const step = () => {
+          e += 12;
+          if (e >= target) {
+            setEnergyMeV(target);
+            return;
+          }
+          setEnergyMeV(e);
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        // Delayed neutron trickle
+        setTimeout(() => setDelayed(1), 900);
+        setTimeout(() => setDelayed(2), 1600);
         setTimeout(() => setFlash(false), 450);
       }
       raf = requestAnimationFrame(tick);
@@ -36,12 +56,24 @@ export function FissionLab() {
   function fire() {
     tRef.current = 0;
     setNeutrons(2 + Math.floor(Math.random() * 2));
+    setDelayed(0);
+    setEnergyMeV(0);
     setFlash(false);
+    labAudio.click();
     setPhase("approach");
   }
 
+  const caption =
+    phase === "idle"
+      ? "U-235 nucleus at rest. A thermal neutron can be captured."
+      : phase === "approach"
+        ? "Neutron approaching — capture cross-section is high for slow neutrons."
+        : phase === "excited"
+          ? "Compound nucleus U-236* oscillating — about to scission."
+          : `Fragments separating. ${neutrons} prompt neutrons + ${delayed} delayed · ~${energyMeV || "…"} MeV.`;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <div className="overflow-hidden rounded-xl bg-card shadow-border">
         <svg viewBox="0 0 640 280" className="h-auto w-full text-primary">
           <defs>
@@ -58,21 +90,14 @@ export function FissionLab() {
             </filter>
           </defs>
 
-          {/* Background grid hint */}
           <g stroke="currentColor" strokeOpacity="0.04" strokeWidth="0.5">
             {[80, 160, 240].map((y) => (
               <line key={y} x1="20" y1={y} x2="620" y2={y} />
             ))}
           </g>
 
-          <text
-            x="24"
-            y="36"
-            fill="var(--color-muted-foreground)"
-            fontSize="12"
-            fontFamily="var(--font-mono)"
-          >
-            {phase === "split" ? "Kr-92 + Ba-141 + n + ~200 MeV" : "U-235"}
+          <text x="24" y="36" fill="var(--color-muted-foreground)" fontSize="12" fontFamily="var(--font-mono)">
+            {phase === "split" ? "Kr-92 + Ba-141 + n + γ" : "U-235"}
           </text>
 
           {flash && (
@@ -81,7 +106,6 @@ export function FissionLab() {
                 <animate attributeName="r" from="12" to="120" dur="0.4s" fill="freeze" />
                 <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" fill="freeze" />
               </circle>
-              {/* Gamma rays */}
               {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
                 const rad = (deg * Math.PI) / 180;
                 return (
@@ -106,24 +130,18 @@ export function FissionLab() {
 
           <Nucleus phase={phase} />
           {(phase === "idle" || phase === "approach") && <Incoming phase={phase} />}
-          {phase === "split" && <Fragments n={neutrons} />}
+          {phase === "split" && <Fragments n={neutrons} delayed={delayed} />}
 
           {phase === "split" && (
-            <text
-              x="320"
-              y="260"
-              textAnchor="middle"
-              fill="var(--color-warn)"
-              fontSize="13"
-              fontFamily="var(--font-mono)"
-              opacity="0"
-            >
-              ~200 MeV released
-              <animate attributeName="opacity" from="0" to="0.9" dur="0.5s" begin="0.3s" fill="freeze" />
+            <text x="320" y="258" textAnchor="middle" fill="var(--color-warn)" fontSize="13" fontFamily="var(--font-mono)">
+              {energyMeV > 0 ? `~${energyMeV} MeV released` : "…"}
             </text>
           )}
         </svg>
       </div>
+
+      <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm text-muted-foreground">{caption}</p>
+
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={fire} disabled={phase === "approach" || phase === "excited"}>
           Fire a slow neutron
@@ -133,18 +151,18 @@ export function FissionLab() {
           onClick={() => {
             tRef.current = 0;
             setFlash(false);
+            setDelayed(0);
+            setEnergyMeV(0);
             setPhase("idle");
           }}
         >
           Reset
         </Button>
-        <p className="text-sm text-muted-foreground">
-          {phase === "idle" && "U-235 waits. A thermal neutron can be captured."}
-          {phase === "approach" && "Neutron approaching the nucleus."}
-          {phase === "excited" && "U-236 compound nucleus — oscillating, about to split."}
-          {phase === "split" &&
-            `Fragments fly apart. ${neutrons} free neutrons and about 200 MeV of heat.`}
-        </p>
+        {phase === "split" && (
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            prompt n: {neutrons} · delayed n: {delayed}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -154,16 +172,7 @@ function Incoming({ phase }: { phase: "idle" | "approach" }) {
   return (
     <g>
       {phase === "approach" && (
-        <line
-          x1="36"
-          y1="140"
-          x2="290"
-          y2="140"
-          stroke="currentColor"
-          strokeOpacity="0.15"
-          strokeWidth="2"
-          strokeDasharray="4 6"
-        >
+        <line x1="36" y1="140" x2="290" y2="140" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2" strokeDasharray="4 6">
           <animate attributeName="stroke-opacity" from="0.3" to="0" dur="0.85s" fill="freeze" />
         </line>
       )}
@@ -184,12 +193,7 @@ function Nucleus({ phase }: { phase: Phase }) {
   return (
     <g transform="translate(320 140)" className={phase === "idle" ? "breathe" : undefined}>
       <circle r="55" fill="url(#nucleusGlow)" />
-      <ellipse
-        rx={wobble ? 48 : 40}
-        ry={wobble ? 30 : 38}
-        fill="var(--color-foreground)"
-        opacity="0.94"
-      >
+      <ellipse rx={wobble ? 48 : 40} ry={wobble ? 30 : 38} fill="var(--color-foreground)" opacity="0.94">
         {wobble ? (
           <>
             <animate attributeName="rx" values="40;56;28;52;40" dur="0.7s" repeatCount="indefinite" />
@@ -197,7 +201,6 @@ function Nucleus({ phase }: { phase: Phase }) {
           </>
         ) : null}
       </ellipse>
-      {/* Internal nucleons */}
       <circle cx="-10" cy="-6" r="7.5" fill="var(--color-primary)" />
       <circle cx="12" cy="8" r="7" fill="var(--color-muted-foreground)" />
       <circle cx="4" cy="-12" r="6.5" fill="var(--color-primary)" />
@@ -208,73 +211,47 @@ function Nucleus({ phase }: { phase: Phase }) {
   );
 }
 
-function Fragments({ n }: { n: number }) {
-  const neutronAngles = Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1)) + (Math.random() - 0.5) * 12);
+function Fragments({ n, delayed }: { n: number; delayed: number }) {
+  const neutronAngles = Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1)));
   return (
     <g>
-      {/* Lighter fragment with internal structure */}
       <g>
         <ellipse cx="320" cy="140" rx="26" ry="19" fill="var(--color-foreground)">
           <animate attributeName="cx" from="320" to="125" dur="0.95s" fill="freeze" />
           <animate attributeName="cy" from="140" to="72" dur="0.95s" fill="freeze" />
-          <animate attributeName="rx" from="26" to="22" dur="0.95s" fill="freeze" />
-          <animate attributeName="opacity" from="1" to="0.92" dur="0.95s" fill="freeze" />
         </ellipse>
-        <circle cx="320" cy="140" r="4" fill="var(--color-primary)">
-          <animate attributeName="cx" from="320" to="120" dur="0.95s" fill="freeze" />
-          <animate attributeName="cy" from="140" to="68" dur="0.95s" fill="freeze" />
-        </circle>
-        <text x="95" y="56" fill="var(--color-muted-foreground)" fontSize="11">
-          lighter fragment
-        </text>
+        <text x="95" y="56" fill="var(--color-muted-foreground)" fontSize="11">lighter fragment</text>
       </g>
-
-      {/* Heavier fragment */}
       <g>
         <ellipse cx="320" cy="140" rx="30" ry="22" fill="var(--color-foreground)">
           <animate attributeName="cx" from="320" to="525" dur="0.95s" fill="freeze" />
           <animate attributeName="cy" from="140" to="210" dur="0.95s" fill="freeze" />
-          <animate attributeName="rx" from="30" to="26" dur="0.95s" fill="freeze" />
         </ellipse>
-        <circle cx="320" cy="140" r="4.5" fill="var(--color-primary)">
-          <animate attributeName="cx" from="320" to="530" dur="0.95s" fill="freeze" />
-          <animate attributeName="cy" from="140" to="205" dur="0.95s" fill="freeze" />
-        </circle>
-        <circle cx="320" cy="140" r="3.5" fill="var(--color-muted-foreground)">
-          <animate attributeName="cx" from="320" to="518" dur="0.95s" fill="freeze" />
-          <animate attributeName="cy" from="140" to="216" dur="0.95s" fill="freeze" />
-        </circle>
-        <text x="495" y="245" fill="var(--color-muted-foreground)" fontSize="11">
-          heavier fragment
-        </text>
+        <text x="495" y="245" fill="var(--color-muted-foreground)" fontSize="11">heavier fragment</text>
       </g>
-
-      {/* Free neutrons */}
       {neutronAngles.map((deg, i) => {
         const rad = (deg * Math.PI) / 180;
         const tx = 320 + Math.cos(rad) * (160 + i * 15);
         const ty = 140 + Math.sin(rad) * (95 + i * 12);
         return (
-          <g key={i}>
-            <line
-              x1="320"
-              y1="140"
-              x2={tx}
-              y2={ty}
-              stroke="currentColor"
-              strokeOpacity="0.2"
-              strokeWidth="1.5"
-              strokeDasharray="3 5"
-            >
-              <animate attributeName="stroke-opacity" from="0.4" to="0" dur="0.85s" fill="freeze" />
-            </line>
-            <circle r="5.5" fill="currentColor" filter="url(#softGlow)" cx="320" cy="140">
-              <animate attributeName="cx" from="320" to={String(tx)} dur="0.8s" fill="freeze" />
-              <animate attributeName="cy" from="140" to={String(ty)} dur="0.8s" fill="freeze" />
-            </circle>
-          </g>
+          <circle key={i} r="5.5" fill="currentColor" filter="url(#softGlow)" cx="320" cy="140">
+            <animate attributeName="cx" from="320" to={String(tx)} dur="0.8s" fill="freeze" />
+            <animate attributeName="cy" from="140" to={String(ty)} dur="0.8s" fill="freeze" />
+          </circle>
         );
       })}
+      {/* Delayed neutrons appear later near fragments */}
+      {delayed >= 1 && (
+        <circle cx="150" cy="90" r="4.5" fill="var(--color-warn)" opacity="0.9">
+          <animate attributeName="cy" values="90;60" dur="1.2s" repeatCount="indefinite" />
+          <title>delayed neutron</title>
+        </circle>
+      )}
+      {delayed >= 2 && (
+        <circle cx="500" cy="200" r="4.5" fill="var(--color-warn)" opacity="0.9">
+          <animate attributeName="cy" values="200;170" dur="1.4s" repeatCount="indefinite" />
+        </circle>
+      )}
     </g>
   );
 }
