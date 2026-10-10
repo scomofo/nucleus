@@ -17,6 +17,16 @@ const TIPS: Record<LabId, string> = {
   reactor: "Withdraw rods to raise power. Watch Doppler lag. Scram dumps the rods in.",
 };
 
+const PRESETS: { label: string; search: { lab: LabId; rod?: number; z?: number; n?: number; iso?: string } }[] = [
+  { label: "U-235", search: { lab: "atom", z: 92, n: 143 } },
+  { label: "Fe-56", search: { lab: "atom", z: 26, n: 30 } },
+  { label: "Cs-137", search: { lab: "halflife", iso: "cs137" } },
+  { label: "I-131", search: { lab: "halflife", iso: "i131" } },
+  { label: "Fission", search: { lab: "fission" } },
+  { label: "Rods 40%", search: { lab: "reactor", rod: 40 } },
+  { label: "Rods 70%", search: { lab: "reactor", rod: 70 } },
+];
+
 function parseLab(v: unknown): LabId {
   return LAB_IDS.includes(v as LabId) ? (v as LabId) : "reactor";
 }
@@ -60,6 +70,10 @@ function LabsPage() {
         iso: next === "halflife" ? prev.iso : undefined,
       }),
     });
+  }
+
+  function applyPreset(p: (typeof PRESETS)[number]) {
+    navigate({ search: p.search });
   }
 
   async function share() {
@@ -122,6 +136,19 @@ function LabsPage() {
           >
             <span className="mr-1.5 hidden font-mono text-[10px] opacity-50 sm:inline">{i + 1}</span>
             {lab.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap">
+        {PRESETS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => applyPreset(p)}
+            className="h-7 shrink-0 rounded-full border border-border/70 px-2.5 text-[11px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            {p.label}
           </button>
         ))}
       </div>
