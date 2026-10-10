@@ -1,5 +1,25 @@
 import { memo, useMemo } from "react";
 
+// Static layout for reactor core fuel pins (7 rows x 6 columns) allocated once at module load
+const FUEL_PINS = (() => {
+  const pins: { x: number; y: number; delay: number; dur: number }[] = [];
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 6; c++) {
+      const i = r * 6 + c;
+      pins.push({
+        x: 82 + c * 24,
+        y: 108 + r * 26,
+        delay: (i * 0.11) % 2.4,
+        dur: 1.6 + (i % 5) * 0.25,
+      });
+    }
+  }
+  return pins;
+})();
+
+// Static layout for coolant channels allocated once at module load
+const CHANNELS = Array.from({ length: 5 }, (_, i) => ({ x: 94 + i * 24, delay: i * 0.15 }));
+
 export const ReactorSchematic = memo(function ReactorSchematic({
   rod,
   power,
@@ -34,24 +54,6 @@ export const ReactorSchematic = memo(function ReactorSchematic({
       })),
     [power],
   );
-
-  const fuelPins = useMemo(() => {
-    const pins: { x: number; y: number; delay: number; dur: number }[] = [];
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 6; c++) {
-        const i = r * 6 + c;
-        pins.push({
-          x: 82 + c * 24,
-          y: 108 + r * 26,
-          delay: (i * 0.11) % 2.4,
-          dur: 1.6 + (i % 5) * 0.25,
-        });
-      }
-    }
-    return pins;
-  }, []);
-
-  const channels = useMemo(() => Array.from({ length: 5 }, (_, i) => ({ x: 94 + i * 24, delay: i * 0.15 })), []);
 
   const flux = useMemo(
     () =>
@@ -141,11 +143,11 @@ export const ReactorSchematic = memo(function ReactorSchematic({
         <rect x="74" y="96" width="168" height="200" rx="8" fill={coreColor} opacity={0.08 + power * 0.12} />
 
         <g clipPath="url(#coreClip)">
-          {channels.map((ch, i) => (
+          {CHANNELS.map((ch, i) => (
             <line key={`ch-${i}`} x1={ch.x} y1="100" x2={ch.x} y2="290" stroke={coolHue} strokeWidth="2.5" strokeOpacity={0.15 + power * 0.2} className="channel-flow" style={{ animationDelay: `${ch.delay}s` }} />
           ))}
 
-          {fuelPins.map((p, i) => (
+          {FUEL_PINS.map((p, i) => (
             <g key={`pin-${i}`}>
               <rect
                 x={p.x}

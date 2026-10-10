@@ -81,14 +81,16 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
     prevRemain.current = remaining;
   }, [halves, seeds]);
 
+  const hasParticles = particles.length > 0;
+
   useEffect(() => {
-    if (!particles.length) return;
+    if (!hasParticles) return;
     const t = window.setInterval(() => {
       const now = performance.now();
       setParticles((p) => p.filter((pt) => now - pt.born < 800));
     }, 100);
     return () => window.clearInterval(t);
-  }, [particles.length > 0]);
+  }, [hasParticles]);
 
   useEffect(() => {
     if (!playing) return;
