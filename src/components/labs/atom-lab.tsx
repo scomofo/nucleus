@@ -1,4 +1,5 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Slider } from "@/components/ui/slider";
 import { elementAt } from "@/lib/curriculum";
 import { labAudio } from "@/lib/lab-audio";
@@ -45,11 +46,23 @@ const SHELL_NAMES = ["K", "L", "M", "N", "O"];
 export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: number }) {
   const [z, setZ] = useState(() => Math.min(92, Math.max(1, initialZ ?? 92)));
   const [n, setN] = useState(() => Math.min(160, Math.max(0, initialN ?? 143)));
+  const navigate = useNavigate({ from: "/labs" });
   const el = elementAt(z);
   const a = z + n;
   const note = FEATURED[`${z}-${n}`];
   const shells = useMemo(() => electronShells(z), [z]);
   const level = stabilityLevel(z, n);
+
+  // Keep shareable URL in sync (debounced via replace)
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      navigate({
+        search: (prev) => ({ ...prev, lab: "atom", z, n, rod: undefined }),
+        replace: true,
+      });
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [z, n, navigate]);
 
   const caption = `${el.name}-${a}: ${shells.map((c, i) => `${SHELL_NAMES[i] || i + 1}:${c}`).join(" · ")} · ${level === "far" ? "unstable region" : level === "near" ? "near valley" : "stable region"}`;
 
@@ -67,7 +80,7 @@ export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: 
             <p className="text-muted-foreground">{el.name}</p>
             <p className="mt-3 font-mono text-sm tabular-nums text-foreground">Z {z} · N {n} · A {a}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{note ?? stability(z, n)}</p>
-            <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground sm:text-sm">{caption}</p>
+            <p className="lab-caption mt-2">{caption}</p>
             <div className="mt-3 flex items-center gap-2">
               <span className={cn("inline-block size-2.5 rounded-full", level === "stable" && "bg-ok", level === "near" && "bg-warn", level === "far" && "bg-destructive")} />
               <span className="text-xs text-muted-foreground capitalize">{level === "far" ? "Unstable" : level === "near" ? "Near valley" : "Stable region"}</span>
@@ -104,7 +117,7 @@ export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: 
         </div>
       </div>
 
-      <NuclideChart selectedZ={z} selectedN={n} onSelect={(zz, nn) => { setZ(zz); setN(nn); }} />
+      <NuclideChart selectedZ={z} selectedN={n} />
     </div>
   );
 }
@@ -115,7 +128,6 @@ const NuclideChart = memo(function NuclideChart({
 }: {
   selectedZ: number;
   selectedN: number;
-  onSelect: (z: number, n: number) => void;
 }) {
   const pointsString = useMemo(() => {
     const list: string[] = [];
@@ -196,7 +208,6 @@ const AtomPicture = memo(function AtomPicture({
           return (
             <g key={i}>
               <circle cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity={0.12 + i * 0.03} strokeWidth="1" />
-              {/* denser cloud ring */}
               <circle cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth={14 + i * 2} />
               <text x={200 + r - 4} y="204" fill="var(--color-muted-foreground)" fontSize="9" opacity="0.7">{SHELL_NAMES[i]}</text>
               <g className="electron-orbit" style={{ "--orbit-duration": `${duration}s` } as React.CSSProperties}>
