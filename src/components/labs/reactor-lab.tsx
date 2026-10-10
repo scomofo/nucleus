@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -41,17 +41,14 @@ class ReactorAudio {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(440, now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.35);
-
       gain.gain.setValueAtTime(0.3, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(now);
       osc.stop(now + 0.35);
     } catch {
-      // Audio context error fallback
+      // fallback
     }
   }
 
@@ -65,17 +62,14 @@ class ReactorAudio {
       osc.type = "sine";
       osc.frequency.setValueAtTime(880, now);
       osc.frequency.setValueAtTime(660, now + 0.1);
-
       gain.gain.setValueAtTime(0.15, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(now);
       osc.stop(now + 0.2);
     } catch {
-      // Audio context error fallback
+      // fallback
     }
   }
 }
@@ -142,7 +136,13 @@ export function ReactorLab() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      <ReactorSchematic rod={view.rod} power={view.n} hot={warn} tcool={view.tcool} />
+      <ReactorSchematic
+        rod={view.rod}
+        power={view.n}
+        hot={warn}
+        tcool={view.tcool}
+        tfuel={view.tfuel}
+      />
       <div className="flex flex-col gap-5">
         <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
           Control room
@@ -267,35 +267,73 @@ const ReactorSchematic = memo(function ReactorSchematic({
   power,
   hot,
   tcool,
+  tfuel,
 }: {
   rod: number;
   power: number;
   hot: boolean;
   tcool: number;
+  tfuel: number;
 }) {
   const insert = rod / 100;
   const glow = 0.14 + power * 0.55;
   const coolHue = tcool > 320 ? "var(--color-warn)" : "var(--color-primary)";
+  const coreColor = tfuel > 850 ? "var(--color-warn)" : "var(--color-primary)";
+
+  // Steam bubbles
+  const steams = useMemo(
+    () =>
+      Array.from({ length: Math.min(8, Math.floor(power * 10) + 2) }, (_, i) => ({
+        x: 90 + (i % 5) * 28 + (i % 2) * 6,
+        delay: (i * 0.35) % 2.4,
+        dur: 1.8 + (i % 3) * 0.4,
+      })),
+    [power],
+  );
+
+  // Neutron flux dots inside core
+  const neutrons = useMemo(
+    () =>
+      Array.from({ length: Math.min(12, Math.floor(power * 14) + 3) }, (_, i) => ({
+        x: 80 + (i * 17) % 140,
+        y: 110 + ((i * 23) % 150),
+        delay: (i * 0.22) % 1.8,
+        nx: (Math.random() - 0.5) * 30,
+        ny: (Math.random() - 0.5) * 40,
+      })),
+    [power],
+  );
 
   return (
     <div className="rounded-xl bg-card p-3 shadow-border">
       <svg viewBox="0 0 360 420" className="h-auto w-full">
         <defs>
           <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={glow} />
-            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
+            <stop offset="0%" stopColor={coreColor} stopOpacity={glow} />
+            <stop offset="100%" stopColor={coreColor} stopOpacity="0" />
           </radialGradient>
           <linearGradient id="coolantGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={coolHue} stopOpacity="0.5" />
+            <stop offset="0%" stopColor={coolHue} stopOpacity="0.55" />
             <stop offset="100%" stopColor={coolHue} stopOpacity="0.15" />
           </linearGradient>
         </defs>
 
-        {/* Vessel */}
-        <rect x="48" y="36" width="200" height="300" rx="16" fill="var(--color-secondary)" />
+        {/* Pressure vessel */}
+        <rect x="48" y="36" width="200" height="300" rx="16" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="1" />
+        <text x="52" y="30" fill="var(--color-muted-foreground)" fontSize="9">
+          pressure vessel
+        </text>
 
         {/* Core glow */}
-        <ellipse cx="148" cy="188" rx="90" ry="110" fill="url(#coreGlow)" className="core-pulse" style={{ "--glow-base": glow } as React.CSSProperties} />
+        <ellipse
+          cx="148"
+          cy="188"
+          rx="90"
+          ry="110"
+          fill="url(#coreGlow)"
+          className="core-pulse"
+          style={{ "--glow-base": glow } as React.CSSProperties}
+        />
 
         {/* Core region */}
         <rect
@@ -304,20 +342,57 @@ const ReactorSchematic = memo(function ReactorSchematic({
           width="168"
           height="200"
           rx="8"
-          fill="var(--color-primary)"
-          opacity={glow * 0.55}
+          fill={coreColor}
+          opacity={glow * 0.5}
         />
 
         <text x="78" y="78" fill="var(--color-muted-foreground)" fontSize="11">
           core
         </text>
 
-        {/* Control rods */}
+        {/* Neutron flux */}
+        {neutrons.map((n, i) => (
+          <circle
+            key={i}
+            cx={n.x}
+            cy={n.y}
+            r="1.8"
+            fill="var(--color-foreground)"
+            opacity="0.5"
+          >
+            <animate
+              attributeName="opacity"
+              values="0;0.7;0"
+              dur={`${1.4 + (i % 3) * 0.3}s`}
+              begin={`${n.delay}s`}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="cx"
+              values={`${n.x};${n.x + n.nx};${n.x}`}
+              dur={`${2 + (i % 4) * 0.4}s`}
+              begin={`${n.delay}s`}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="cy"
+              values={`${n.y};${n.y + n.ny};${n.y}`}
+              dur={`${2.2 + (i % 3) * 0.35}s`}
+              begin={`${n.delay}s`}
+              repeatCount="indefinite"
+            />
+          </circle>
+        ))}
+
+        {/* Control rods + drive mechanisms */}
         {[0, 1, 2, 3, 4].map((i) => {
           const x = 84 + i * 30;
           const y = 88 + insert * 150;
           return (
             <g key={i}>
+              {/* Drive at top */}
+              <rect x={x - 2} y="42" width="14" height="10" rx="2" fill="var(--color-muted-foreground)" opacity="0.5" />
+              <line x1={x + 5} y1="52" x2={x + 5} y2={y} stroke="var(--color-muted-foreground)" strokeWidth="1" strokeOpacity="0.35" />
               <rect
                 x={x}
                 y={y}
@@ -326,19 +401,38 @@ const ReactorSchematic = memo(function ReactorSchematic({
                 rx="2"
                 fill="var(--color-foreground)"
                 opacity="0.88"
-              >
-                <animate
-                  attributeName="y"
-                  to={String(y)}
-                  dur="0.35s"
-                  fill="freeze"
-                />
-              </rect>
-              {/* rod tip highlight */}
-              <rect x={x} y={y} width="10" height="6" rx="1" fill="var(--color-primary)" opacity="0.6" />
+              />
+              <rect x={x} y={y} width="10" height="6" rx="1" fill="var(--color-primary)" opacity="0.65" />
             </g>
           );
         })}
+
+        {/* Steam bubbles rising from core top */}
+        {steams.map((s, i) => (
+          <circle key={i} cx={s.x} cy="95" r="3" fill="var(--color-primary)" opacity="0.35">
+            <animate
+              attributeName="cy"
+              values="100;55"
+              dur={`${s.dur}s`}
+              begin={`${s.delay}s`}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="opacity"
+              values="0.4;0.25;0"
+              dur={`${s.dur}s`}
+              begin={`${s.delay}s`}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="r"
+              values="2;4;3"
+              dur={`${s.dur}s`}
+              begin={`${s.delay}s`}
+              repeatCount="indefinite"
+            />
+          </circle>
+        ))}
 
         {/* Coolant loop */}
         <path
@@ -348,23 +442,21 @@ const ReactorSchematic = memo(function ReactorSchematic({
           strokeWidth="4"
           className="coolant-flow"
         />
+        <text x="302" y="80" fill="var(--color-muted-foreground)" fontSize="9">
+          steam
+        </text>
 
-        {/* Steam generator / turbine */}
+        {/* Turbine */}
         <rect x="292" y="200" width="44" height="72" rx="6" fill="var(--color-secondary)" />
         <text x="286" y="292" fill="var(--color-muted-foreground)" fontSize="10">
           turbine
         </text>
 
-        {/* Spinning turbine blades */}
-        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${Math.max(0.4, 2.2 - power * 1.4)}s` }}>
-          <circle
-            cx="314"
-            cy="236"
-            r="16"
-            fill="none"
-            stroke="var(--color-foreground)"
-            strokeWidth="2"
-          />
+        <g
+          className={power > 0.05 ? "turbine-spin" : ""}
+          style={{ animationDuration: `${Math.max(0.35, 2.1 - power * 1.5)}s` }}
+        >
+          <circle cx="314" cy="236" r="16" fill="none" stroke="var(--color-foreground)" strokeWidth="2" />
           <line x1="314" y1="220" x2="314" y2="252" stroke="var(--color-foreground)" strokeWidth="1.5" />
           <line x1="298" y1="236" x2="330" y2="236" stroke="var(--color-foreground)" strokeWidth="1.5" />
           <line x1="303" y1="225" x2="325" y2="247" stroke="var(--color-foreground)" strokeWidth="1.2" />
@@ -372,10 +464,10 @@ const ReactorSchematic = memo(function ReactorSchematic({
         </g>
 
         <text x="58" y="360" fill="var(--color-muted-foreground)" fontSize="11">
-          {hot ? "protection margin thin" : "vessel · rods · steam"}
+          {hot ? "protection margin thin" : "vessel · rods · steam · flux"}
         </text>
 
-        {/* Power indicator bar */}
+        {/* Power bar */}
         <rect x="48" y="380" width="200" height="6" rx="3" fill="var(--color-secondary)" />
         <rect
           x="48"
@@ -384,8 +476,11 @@ const ReactorSchematic = memo(function ReactorSchematic({
           height="6"
           rx="3"
           fill={hot ? "var(--color-warn)" : "var(--color-primary)"}
-          opacity="0.8"
+          opacity="0.85"
         />
+        <text x="48" y="400" fill="var(--color-muted-foreground)" fontSize="9">
+          power
+        </text>
       </svg>
     </div>
   );
