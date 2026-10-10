@@ -83,7 +83,12 @@
   .core-pulse,
   .turbine-spin,
   .coolant-flow,
-  .decay-particle {
+  .decay-particle,
+  .steam-rise,
+  .neutron-flux,
+  .breathe,
+  .gamma-flash,
+  .chart-pulse {
     animation: none !important;
   }
 
@@ -193,6 +198,63 @@
   }
 }
 
+@keyframes steam-rise {
+  0% {
+    opacity: 0.5;
+    transform: translateY(0) scale(0.6);
+  }
+  50% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.2);
+  }
+}
+
+@keyframes neutron-flux {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--nx, 20px), var(--ny, -30px));
+  }
+}
+
+@keyframes breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes gamma-flash {
+  0% {
+    opacity: 0.8;
+    stroke-width: 2;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 0.5;
+  }
+}
+
+@keyframes chart-pulse {
+  0%, 100% {
+    stroke-opacity: 0.5;
+  }
+  50% {
+    stroke-opacity: 0.85;
+  }
+}
+
 .orbit {
   animation: orbit-spin 18s linear infinite;
   transform-origin: center;
@@ -229,6 +291,15 @@
 .coolant-flow {
   stroke-dasharray: 6 6;
   animation: coolant-flow 1.4s linear infinite;
+}
+
+.breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.chart-pulse {
+  animation: chart-pulse 3s ease-in-out infinite;
 }
 
 .stagger-in > * {
