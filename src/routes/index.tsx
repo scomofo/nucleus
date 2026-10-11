@@ -34,7 +34,7 @@ function Home() {
               </Link>
             </Button>
             <Button variant="secondary" asChild>
-              <Link to="/labs">Open the labs</Link>
+              <Link to="/labs" search={{ lab: "reactor" }}>Open the labs</Link>
             </Button>
           </div>
         </div>
