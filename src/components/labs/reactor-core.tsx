@@ -45,14 +45,17 @@ export const ReactorSchematic = memo(function ReactorSchematic({
   const sparkCount = Math.min(14, Math.floor(power * 16) + 2);
   const fluxCount = Math.min(22, Math.floor(power * 20) + 4);
 
+  // Memoize steam particles by discrete steamCount instead of continuously changing power float.
+  // This avoids re-creating the steams array on every animation frame (~30-60 Hz).
+  const steamCount = Math.min(10, Math.floor(power * 12) + 2);
   const steams = useMemo(
     () =>
-      Array.from({ length: Math.min(10, Math.floor(power * 12) + 2) }, (_, i) => ({
+      Array.from({ length: steamCount }, (_, i) => ({
         x: 80 + (i % 6) * 22,
         delay: (i * 0.22) % 2.4,
         dur: 1.5 + (i % 4) * 0.3,
       })),
-    [power],
+    [steamCount],
   );
 
   const flux = useMemo(
