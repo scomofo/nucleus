@@ -122,6 +122,15 @@ export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: 
   );
 }
 
+// Pre-computed valley of stability polyline points for the Chart of Nuclides SVG
+const STABLE_VALLEY_POINTS = (() => {
+  const list: string[] = [];
+  for (let curZ = 1; curZ <= 92; curZ += 2) {
+    list.push(`${(curZ / 92) * 100},${100 - (stableNeutrons(curZ) / 160) * 100}`);
+  }
+  return list.join(" ");
+})();
+
 const NuclideChart = memo(function NuclideChart({
   selectedZ,
   selectedN,
@@ -129,14 +138,6 @@ const NuclideChart = memo(function NuclideChart({
   selectedZ: number;
   selectedN: number;
 }) {
-  const pointsString = useMemo(() => {
-    const list: string[] = [];
-    for (let curZ = 1; curZ <= 92; curZ += 2) {
-      list.push(`${(curZ / 92) * 100},${100 - (stableNeutrons(curZ) / 160) * 100}`);
-    }
-    return list.join(" ");
-  }, []);
-
   return (
     <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -148,8 +149,8 @@ const NuclideChart = memo(function NuclideChart({
       </div>
       <div className="relative h-40 w-full overflow-hidden rounded-lg bg-secondary/40 p-2 sm:h-52">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
-          <polyline fill="none" stroke="var(--color-ok)" strokeWidth="8" strokeOpacity="0.08" points={pointsString} />
-          <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.6" className="chart-pulse" points={pointsString} />
+          <polyline fill="none" stroke="var(--color-ok)" strokeWidth="8" strokeOpacity="0.08" points={STABLE_VALLEY_POINTS} />
+          <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.6" className="chart-pulse" points={STABLE_VALLEY_POINTS} />
           <circle cx={(selectedZ / 92) * 100} cy={100 - (selectedN / 160) * 100} r="3.2" fill="var(--color-primary)" stroke="var(--color-card)" strokeWidth="0.9" />
         </svg>
       </div>
