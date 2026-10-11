@@ -43,7 +43,13 @@ function parseIso(v: unknown): string | undefined {
 }
 
 export const Route = createFileRoute("/labs")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): {
+    lab: LabId;
+    rod?: number;
+    z?: number;
+    n?: number;
+    iso?: string;
+  } => ({
     lab: parseLab(s.lab),
     rod: parseNum(s.rod, 0, 100),
     z: parseNum(s.z, 1, 92),
