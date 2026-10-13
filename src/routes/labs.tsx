@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Link2 } from "lucide-react";
 import { LAB_META } from "@/components/labs/lab-meta";
 import { LabSwitch } from "@/components/labs/lab-switch";
@@ -66,17 +66,20 @@ function LabsPage() {
   const current = LAB_META.find((l) => l.id === id)!;
   const [copied, setCopied] = useState(false);
 
-  function setId(next: LabId) {
-    navigate({
-      search: (prev) => ({
-        lab: next,
-        rod: next === "reactor" ? prev.rod : undefined,
-        z: next === "atom" ? prev.z : undefined,
-        n: next === "atom" ? prev.n : undefined,
-        iso: next === "halflife" ? prev.iso : undefined,
-      }),
-    });
-  }
+  const setId = useCallback(
+    (next: LabId) => {
+      navigate({
+        search: (prev) => ({
+          lab: next,
+          rod: next === "reactor" ? prev.rod : undefined,
+          z: next === "atom" ? prev.z : undefined,
+          n: next === "atom" ? prev.n : undefined,
+          iso: next === "halflife" ? prev.iso : undefined,
+        }),
+      });
+    },
+    [navigate],
+  );
 
   function applyPreset(p: (typeof PRESETS)[number]) {
     navigate({ search: p.search });
@@ -98,6 +101,7 @@ function LabsPage() {
     return () => window.clearTimeout(t);
   }, [copied]);
 
+  // Attach keydown handler once and avoid listener churn on every search param/state change
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -109,7 +113,7 @@ function LabsPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [setId]);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
