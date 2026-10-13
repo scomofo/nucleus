@@ -20,6 +20,11 @@ const FUEL_PINS = (() => {
 // Static layout for coolant channels allocated once at module load
 const CHANNELS = Array.from({ length: 5 }, (_, i) => ({ x: 94 + i * 24, delay: i * 0.15 }));
 
+// Static index arrays allocated once to prevent garbage collection pressure in 30 FPS renders
+const ROD_INDEXES = [0, 1, 2, 3, 4];
+const HP_BLADE_INDEXES = [0, 1, 2, 3];
+const LP_BLADE_INDEXES = [0, 1, 2, 3, 4];
+
 export const ReactorSchematic = memo(function ReactorSchematic({
   rod,
   power,
@@ -197,7 +202,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
 
         <text x="88" y="86" fill="var(--color-muted-foreground)" fontSize="11">core</text>
 
-        {[0, 1, 2, 3, 4].map((i) => {
+        {ROD_INDEXES.map((i) => {
           const x = 94 + i * 28;
           return (
             <g key={`rod-${i}`}>
@@ -240,7 +245,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
         <g clipPath="url(#hpClip)">
           <line x1="250" y1="350" x2="308" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="3" opacity="0.65" />
           <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "278px 350px" }}>
-            {[0, 1, 2, 3].map((i) => {
+            {HP_BLADE_INDEXES.map((i) => {
               const x = 260 + i * 10;
               const r = 7 + i * 1.2;
               return <ellipse key={i} cx={x} cy="350" rx="1.8" ry={r} fill="var(--color-foreground)" opacity="0.6" />;
@@ -251,7 +256,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
         <g clipPath="url(#lpClip)">
           <line x1="292" y1="350" x2="364" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="3.5" opacity="0.65" />
           <g className={power > 0.04 ? "turbine-spin" : ""} style={{ animationDuration: `${spinDur}s`, transformOrigin: "328px 350px" }}>
-            {[0, 1, 2, 3, 4].map((i) => {
+            {LP_BLADE_INDEXES.map((i) => {
               const x = 304 + i * 11;
               const r = 11 + i * 1.6;
               return <ellipse key={i} cx={x} cy="350" rx="2" ry={r} fill="var(--color-foreground)" opacity="0.55" />;
