@@ -19,6 +19,19 @@ const COLS = 12;
 const N = COLS * 12;
 const PARTICLE_CAP = 28;
 
+// Optimization: Pre-compute static seed values once at module load to avoid recreation/memoization overhead
+const SEEDS = Array.from({ length: N }, (_, i) => ((i * 37) % N) / N);
+
+// Optimization: Pre-compute static exponential decay curve SVG points once at module load
+const CURVE_POINTS = (() => {
+  const pts: string[] = [];
+  for (let h = 0; h <= 6; h += 0.15) {
+    const frac = Math.pow(0.5, h);
+    pts.push(`${(h / 6) * 100},${100 - frac * 92}`);
+  }
+  return pts.join(" ");
+})();
+
 type Particle = { id: number; x: number; y: number; dx: number; dy: number; born: number; kind: "alpha" | "gamma" };
 
 function resolveIso(id?: string) {
@@ -30,7 +43,6 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
   const [halves, setHalves] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [particles, setParticles] = useState<Particle[]>([]);
-  const seeds = useMemo(() => Array.from({ length: N }, (_, i) => ((i * 37) % N) / N), []);
   const prevRemain = useRef(N);
   const particleId = useRef(0);
   const navigate = useNavigate({ from: "/labs" });
@@ -58,7 +70,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
       let found = 0;
       const limit = Math.min(newlyDead, 8);
       for (let i = 0; i < N && found < limit; i++) {
-        if (seeds[i]! >= remainFrac) {
+        if (SEEDS[i]! >= remainFrac) {
           const col = i % COLS;
           const row = Math.floor(i / COLS);
           newParts.push({
@@ -79,7 +91,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
       }
     }
     prevRemain.current = remaining;
-  }, [halves, seeds]);
+  }, [halves]);
 
   const hasParticles = particles.length > 0;
 
@@ -110,15 +122,6 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
   const remaining = Math.round(N * remainFrac);
   const elapsed = halves * iso.half;
   const elapsedLabel = halves === 0 ? `0 ${iso.unit}` : `${Number(elapsed.toPrecision(3))} ${iso.unit}`;
-
-  const curvePoints = useMemo(() => {
-    const pts: string[] = [];
-    for (let h = 0; h <= 6; h += 0.15) {
-      const frac = Math.pow(0.5, h);
-      pts.push(`${(h / 6) * 100},${100 - frac * 92}`);
-    }
-    return pts.join(" ");
-  }, []);
 
   const markerX = (halves / 6) * 100;
   const markerY = 100 - remainFrac * 92;
@@ -163,7 +166,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
 
       <div className="relative rounded-xl bg-card p-3 shadow-border sm:p-4">
         <div className="grid grid-cols-12 gap-1 sm:gap-1.5">
-          {seeds.map((s, i) => {
+          {SEEDS.map((s, i) => {
             const dead = s >= remainFrac;
             return (
               <span
@@ -222,7 +225,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
         <div className="relative h-24 w-full sm:h-28">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
             <line x1="0" y1="100" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.5" />
-            <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.8" strokeOpacity="0.75" points={curvePoints} />
+            <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.8" strokeOpacity="0.75" points={CURVE_POINTS} />
             <circle cx={markerX} cy={markerY} r="2.8" fill="var(--color-primary)" />
           </svg>
         </div>
