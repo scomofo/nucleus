@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -37,6 +37,60 @@ type Particle = { id: number; x: number; y: number; dx: number; dy: number; born
 function resolveIso(id?: string) {
   return ISOTOPES.find((i) => i.id === id) ?? ISOTOPES[1];
 }
+
+// Optimization: Memoize the 144 nuclei grid to avoid re-allocating 144 VDOM nodes,
+// style objects, and string interpolations on every 100ms particle animation update tick.
+const NucleiGrid = memo(function NucleiGrid({ remainFrac }: { remainFrac: number }) {
+  return (
+    <div className="grid grid-cols-12 gap-1 sm:gap-1.5">
+      {SEEDS.map((s, i) => {
+        const dead = s >= remainFrac;
+        return (
+          <span
+            key={i}
+            className="block aspect-square rounded-full transition-all duration-300"
+            style={{
+              background: dead ? "var(--color-border)" : "var(--color-primary)",
+              opacity: dead ? 0.22 : 1,
+              transform: dead ? "scale(0.7)" : "scale(1)",
+              boxShadow: dead ? "none" : "0 0 7px color-mix(in oklab, var(--color-primary) 45%, transparent)",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+});
+
+// Optimization: Memoize decay curve SVG panel to avoid re-rendering SVG during particle animation ticks.
+const DecayCurveChart = memo(function DecayCurveChart({
+  remainFrac,
+  markerX,
+  markerY,
+  daughter,
+}: {
+  remainFrac: number;
+  markerX: number;
+  markerY: number;
+  daughter: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-medium">Exponential decay curve</h3>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">N/N₀ = {remainFrac.toFixed(3)}</span>
+      </div>
+      <div className="relative h-24 w-full sm:h-28">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
+          <line x1="0" y1="100" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.5" />
+          <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.8" strokeOpacity="0.75" points={CURVE_POINTS} />
+          <circle cx={markerX} cy={markerY} r="2.8" fill="var(--color-primary)" />
+        </svg>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Daughter: {daughter}</p>
+    </div>
+  );
+});
 
 export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
   const [iso, setIso] = useState(() => resolveIso(initialIso));
@@ -165,23 +219,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
       <p className="lab-caption">{caption}</p>
 
       <div className="relative rounded-xl bg-card p-3 shadow-border sm:p-4">
-        <div className="grid grid-cols-12 gap-1 sm:gap-1.5">
-          {SEEDS.map((s, i) => {
-            const dead = s >= remainFrac;
-            return (
-              <span
-                key={i}
-                className="block aspect-square rounded-full transition-all duration-300"
-                style={{
-                  background: dead ? "var(--color-border)" : "var(--color-primary)",
-                  opacity: dead ? 0.22 : 1,
-                  transform: dead ? "scale(0.7)" : "scale(1)",
-                  boxShadow: dead ? "none" : "0 0 7px color-mix(in oklab, var(--color-primary) 45%, transparent)",
-                }}
-              />
-            );
-          })}
-        </div>
+        <NucleiGrid remainFrac={remainFrac} />
         <div className="pointer-events-none absolute inset-3 sm:inset-4">
           {particles.map((pt) => {
             const age = (performance.now() - pt.born) / 800;
@@ -217,20 +255,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-medium">Exponential decay curve</h3>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">N/N₀ = {remainFrac.toFixed(3)}</span>
-        </div>
-        <div className="relative h-24 w-full sm:h-28">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full">
-            <line x1="0" y1="100" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.5" />
-            <polyline fill="none" stroke="var(--color-primary)" strokeWidth="1.8" strokeOpacity="0.75" points={CURVE_POINTS} />
-            <circle cx={markerX} cy={markerY} r="2.8" fill="var(--color-primary)" />
-          </svg>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">Daughter: {iso.daughter}</p>
-      </div>
+      <DecayCurveChart remainFrac={remainFrac} markerX={markerX} markerY={markerY} daughter={iso.daughter} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Half-lives elapsed" value={halves.toFixed(1)} />
