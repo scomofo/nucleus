@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { labAudio } from "@/lib/lab-audio";
 
@@ -198,7 +198,9 @@ export function FissionLab() {
   );
 }
 
-function Incoming({ phase }: { phase: "idle" | "approach" }) {
+// Optimization: Memoize SVG subcomponents to skip VDOM re-renders during high-frequency
+// RAF energy counter updates (`setEnergyMeV` firing ~16-20 times per split event).
+const Incoming = memo(function Incoming({ phase }: { phase: "idle" | "approach" }) {
   return (
     <g>
       {phase === "approach" && (
@@ -215,9 +217,9 @@ function Incoming({ phase }: { phase: "idle" | "approach" }) {
       </circle>
     </g>
   );
-}
+});
 
-function Nucleus({ phase }: { phase: Phase }) {
+const Nucleus = memo(function Nucleus({ phase }: { phase: Phase }) {
   if (phase === "split") return null;
   const wobble = phase === "excited";
   return (
@@ -239,10 +241,14 @@ function Nucleus({ phase }: { phase: Phase }) {
       <circle cx="-14" cy="4" r="5" fill="var(--color-muted-foreground)" opacity="0.75" />
     </g>
   );
-}
+});
 
-function Fragments({ n, delayed }: { n: number; delayed: number }) {
-  const neutronAngles = Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1)));
+const Fragments = memo(function Fragments({ n, delayed }: { n: number; delayed: number }) {
+  // Optimization: Memoize neutron angles by count `n` to avoid re-allocating array on renders
+  const neutronAngles = useMemo(
+    () => Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1))),
+    [n],
+  );
   return (
     <g>
       <g>
@@ -282,4 +288,4 @@ function Fragments({ n, delayed }: { n: number; delayed: number }) {
       )}
     </g>
   );
-}
+});
