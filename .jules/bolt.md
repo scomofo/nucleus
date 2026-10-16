@@ -7,3 +7,7 @@
 ## 2025-05-19 - Avoid Unconstrained useEffect Event Listeners on Router Views
 **Learning:** In router view components that re-render frequently (e.g. `LabsPage` re-rendering when sub-components update search params at 30 FPS), a `useEffect` hook without a dependency array unmounts and re-attaches global event listeners (e.g. `window.addEventListener("keydown", ...)`) 30 times per second.
 **Action:** Always memoize navigation callbacks with `useCallback` and provide explicit dependency arrays to `useEffect` when registering DOM event listeners.
+
+## 2025-05-20 - Pre-compute Static Particle Array Tables for Finite Count Domains
+**Learning:** In high-frequency 30 FPS SVG/canvas render loops (such as reactor schematics), using `useMemo` with `Array.from` and trigonometric math (`Math.cos`/`Math.sin`) still incurs hook check overhead and GC allocations when particle counts vary. Pre-computing static lookup tables indexed by particle count at module load time eliminates all runtime array allocations and trig math.
+**Action:** For animation loops where particle counts vary over a small integer range (e.g. 0-22), pre-compute static arrays at module initialization and use O(1) array indexing.
