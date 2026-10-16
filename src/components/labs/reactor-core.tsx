@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 
 // Static layout for reactor core fuel pins (7 rows x 6 columns) allocated once at module load
 const FUEL_PINS = (() => {
@@ -25,6 +25,39 @@ const ROD_INDEXES = [0, 1, 2, 3, 4];
 const HP_BLADE_INDEXES = [0, 1, 2, 3];
 const LP_BLADE_INDEXES = [0, 1, 2, 3, 4];
 
+// Pre-computed static lookup tables for particle arrays across all possible count values
+// to eliminate array/object allocations, trig calculations, and useMemo overhead during 30 FPS simulation renders.
+const STATIC_STEAMS = Array.from({ length: 11 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => ({
+    x: 80 + (i % 6) * 22,
+    delay: (i * 0.22) % 2.4,
+    dur: 1.5 + (i % 4) * 0.3,
+  })),
+);
+
+const STATIC_FLUX = Array.from({ length: 23 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => {
+    const ang = count > 0 ? (i / count) * Math.PI * 2 + i * 0.3 : 0;
+    return {
+      x: 100 + (i * 17) % 120,
+      y: 115 + ((i * 23) % 150),
+      nx: Math.cos(ang) * (12 + (i % 5) * 4),
+      ny: Math.sin(ang) * (10 + (i % 4) * 5),
+      delay: (i * 0.14) % 2.2,
+      dur: 1.4 + (i % 4) * 0.35,
+    };
+  }),
+);
+
+const STATIC_SPARKS = Array.from({ length: 15 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => ({
+    x: 90 + (i * 31) % 130,
+    y: 120 + (i * 41) % 140,
+    delay: (i * 0.37) % 2.8,
+    dur: 1.1 + (i % 3) * 0.4,
+  })),
+);
+
 export const ReactorSchematic = memo(function ReactorSchematic({
   rod,
   power,
@@ -49,46 +82,12 @@ export const ReactorSchematic = memo(function ReactorSchematic({
   const pinBase = 0.12 + power * 0.55;
   const sparkCount = Math.min(14, Math.floor(power * 16) + 2);
   const fluxCount = Math.min(22, Math.floor(power * 20) + 4);
-
-  // Memoize steam particles by discrete steamCount instead of continuously changing power float.
-  // This avoids re-creating the steams array on every animation frame (~30-60 Hz).
   const steamCount = Math.min(10, Math.floor(power * 12) + 2);
-  const steams = useMemo(
-    () =>
-      Array.from({ length: steamCount }, (_, i) => ({
-        x: 80 + (i % 6) * 22,
-        delay: (i * 0.22) % 2.4,
-        dur: 1.5 + (i % 4) * 0.3,
-      })),
-    [steamCount],
-  );
 
-  const flux = useMemo(
-    () =>
-      Array.from({ length: fluxCount }, (_, i) => {
-        const ang = (i / fluxCount) * Math.PI * 2 + i * 0.3;
-        return {
-          x: 100 + (i * 17) % 120,
-          y: 115 + ((i * 23) % 150),
-          nx: Math.cos(ang) * (12 + (i % 5) * 4),
-          ny: Math.sin(ang) * (10 + (i % 4) * 5),
-          delay: (i * 0.14) % 2.2,
-          dur: 1.4 + (i % 4) * 0.35,
-        };
-      }),
-    [fluxCount],
-  );
-
-  const sparks = useMemo(
-    () =>
-      Array.from({ length: sparkCount }, (_, i) => ({
-        x: 90 + (i * 31) % 130,
-        y: 120 + (i * 41) % 140,
-        delay: (i * 0.37) % 2.8,
-        dur: 1.1 + (i % 3) * 0.4,
-      })),
-    [sparkCount],
-  );
+  // Fast O(1) static lookup from pre-computed tables: 0 runtime allocations or trig math
+  const steams = STATIC_STEAMS[steamCount] ?? STATIC_STEAMS[0]!;
+  const flux = STATIC_FLUX[fluxCount] ?? STATIC_FLUX[0]!;
+  const sparks = STATIC_SPARKS[sparkCount] ?? STATIC_SPARKS[0]!;
 
   const spinDur = Math.max(0.16, 1.5 - power * 1.25);
   const rodY = 96 + insert * 155;
