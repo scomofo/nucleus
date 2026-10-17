@@ -167,6 +167,42 @@ function electronShells(z: number) {
   return [2, 8, 18, 18, 8];
 }
 
+// Pre-computed static lookup tables for proton, neutron, and electron shell positions
+// across finite domain counts (protons 0-18, neutrons 0-22, electrons 0-18 per shell)
+// to eliminate dynamic array allocations, trigonometric math, and useMemo overhead during renders.
+const STATIC_PROTONS = Array.from({ length: 19 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => {
+    const layer = Math.floor(Math.sqrt(i));
+    const idxInLayer = i - layer * layer;
+    const countInLayer = 2 * layer + 1;
+    const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.4;
+    const rad = 4 + layer * 5.2;
+    return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 7) * 0.12 };
+  }),
+);
+
+const STATIC_NEUTRONS = Array.from({ length: 23 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => {
+    const layer = Math.floor(Math.sqrt(i + 0.5));
+    const idxInLayer = i - layer * layer;
+    const countInLayer = 2 * layer + 1;
+    const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.55 + 0.7;
+    const rad = 5.5 + layer * 5.0;
+    return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 9) * 0.09 };
+  }),
+);
+
+const STATIC_ELECTRONS = Array.from({ length: 19 }, (_, count) =>
+  Array.from({ length: count }, (_, k) => {
+    const ang = count > 0 ? (k / count) * Math.PI * 2 - Math.PI / 2 : 0;
+    return {
+      cosAng: Math.cos(ang),
+      sinAng: Math.sin(ang),
+      dur: 1.8 + (k % 3) * 0.4,
+    };
+  }),
+);
+
 const AtomPicture = memo(function AtomPicture({
   z, n, shells, level,
 }: {
@@ -175,23 +211,9 @@ const AtomPicture = memo(function AtomPicture({
   const protons = Math.min(z, 18);
   const neutrons = Math.min(n, 22);
 
-  const protonPositions = useMemo(() => Array.from({ length: protons }, (_, i) => {
-    const layer = Math.floor(Math.sqrt(i));
-    const idxInLayer = i - layer * layer;
-    const countInLayer = 2 * layer + 1;
-    const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.4;
-    const rad = 4 + layer * 5.2;
-    return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 7) * 0.12 };
-  }), [protons]);
-
-  const neutronPositions = useMemo(() => Array.from({ length: neutrons }, (_, i) => {
-    const layer = Math.floor(Math.sqrt(i + 0.5));
-    const idxInLayer = i - layer * layer;
-    const countInLayer = 2 * layer + 1;
-    const ang = (idxInLayer / countInLayer) * Math.PI * 2 + layer * 0.55 + 0.7;
-    const rad = 5.5 + layer * 5.0;
-    return { x: rad * Math.cos(ang), y: rad * Math.sin(ang), delay: (i % 9) * 0.09 };
-  }), [neutrons]);
+  // Fast O(1) lookup from pre-computed static tables: 0 runtime array allocations or trig math
+  const protonPositions = STATIC_PROTONS[protons] ?? STATIC_PROTONS[0]!;
+  const neutronPositions = STATIC_NEUTRONS[neutrons] ?? STATIC_NEUTRONS[0]!;
 
   const glowColor = level === "stable" ? "var(--color-ok)" : level === "near" ? "var(--color-warn)" : "var(--color-destructive)";
 
@@ -206,20 +228,18 @@ const AtomPicture = memo(function AtomPicture({
         {shells.map((count, i) => {
           const r = 78 + i * 32;
           const duration = 9 + i * 4;
+          const electronPositions = STATIC_ELECTRONS[count] ?? STATIC_ELECTRONS[0]!;
           return (
             <g key={i}>
               <circle cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity={0.12 + i * 0.03} strokeWidth="1" />
               <circle cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth={14 + i * 2} />
               <text x={200 + r - 4} y="204" fill="var(--color-muted-foreground)" fontSize="9" opacity="0.7">{SHELL_NAMES[i]}</text>
               <g className="electron-orbit" style={{ "--orbit-duration": `${duration}s` } as React.CSSProperties}>
-                {Array.from({ length: count }, (_, k) => {
-                  const ang = (k / count) * Math.PI * 2 - Math.PI / 2;
-                  return (
-                    <circle key={k} cx={200 + r * Math.cos(ang)} cy={200 + r * Math.sin(ang)} r="3.2" fill="currentColor" opacity="0.9">
-                      <animate attributeName="opacity" values="0.65;1;0.65" dur={`${1.8 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
-                    </circle>
-                  );
-                })}
+                {electronPositions.map((pos, k) => (
+                  <circle key={k} cx={200 + r * pos.cosAng} cy={200 + r * pos.sinAng} r="3.2" fill="currentColor" opacity="0.9">
+                    <animate attributeName="opacity" values="0.65;1;0.65" dur={`${pos.dur}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
               </g>
             </g>
           );
