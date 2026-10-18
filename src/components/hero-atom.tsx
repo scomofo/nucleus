@@ -1,4 +1,8 @@
-export function HeroAtom() {
+import { memo } from "react";
+
+// Optimization: Memoize static SVG illustration component to prevent unnecessary VDOM reconciliations
+// when parent components or layout progress state updates re-render the home view.
+export const HeroAtom = memo(function HeroAtom() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-md" aria-hidden="true">
       <svg viewBox="0 0 400 400" className="size-full text-primary">
@@ -70,4 +74,4 @@ export function HeroAtom() {
       </svg>
     </div>
   );
-}
+});
