@@ -11,3 +11,7 @@
 ## 2025-05-20 - Pre-compute Static Particle Array Tables for Finite Count Domains
 **Learning:** In high-frequency 30 FPS SVG/canvas render loops (such as reactor schematics), using `useMemo` with `Array.from` and trigonometric math (`Math.cos`/`Math.sin`) still incurs hook check overhead and GC allocations when particle counts vary. Pre-computing static lookup tables indexed by particle count at module load time eliminates all runtime array allocations and trig math.
 **Action:** For animation loops where particle counts vary over a small integer range (e.g. 0-22), pre-compute static arrays at module initialization and use O(1) array indexing.
+
+## 2025-05-21 - Quantize Props Passed to Memoized Components in Animation Loops
+**Learning:** Passing continuous floating-point state values (e.g. animation fractions updated at 25-60 Hz) to `React.memo` components defeats prop equality checks on every tick. Quantizing the prop to a discrete state (e.g., discrete integer count `remaining` instead of float `remainFrac`) allows `React.memo` to skip VDOM re-renders on ticks where the discrete state doesn't change.
+**Action:** Pass discrete thresholds or integer counts to memoized sub-components when continuous floats are not needed for internal component rendering.
