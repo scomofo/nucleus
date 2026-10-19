@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -38,13 +38,13 @@ function resolveIso(id?: string) {
   return ISOTOPES.find((i) => i.id === id) ?? ISOTOPES[1];
 }
 
-// Optimization: Memoize the 144 nuclei grid to avoid re-allocating 144 VDOM nodes,
-// style objects, and string interpolations on every 100ms particle animation update tick.
-const NucleiGrid = memo(function NucleiGrid({ remainFrac }: { remainFrac: number }) {
+// Optimization: Pass discrete remaining count instead of continuous float remainFrac
+// so React.memo can skip re-rendering 144 grid VDOM nodes on ticks where remaining count is unchanged.
+const NucleiGrid = memo(function NucleiGrid({ remaining }: { remaining: number }) {
   return (
     <div className="grid grid-cols-12 gap-1 sm:gap-1.5">
       {SEEDS.map((s, i) => {
-        const dead = s >= remainFrac;
+        const dead = s >= remaining / N;
         return (
           <span
             key={i}
@@ -219,7 +219,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
       <p className="lab-caption">{caption}</p>
 
       <div className="relative rounded-xl bg-card p-3 shadow-border sm:p-4">
-        <NucleiGrid remainFrac={remainFrac} />
+        <NucleiGrid remaining={remaining} />
         <div className="pointer-events-none absolute inset-3 sm:inset-4">
           {particles.map((pt) => {
             const age = (performance.now() - pt.born) / 800;
