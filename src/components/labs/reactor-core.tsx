@@ -76,10 +76,14 @@ export const ReactorSchematic = memo(function ReactorSchematic({
   demand?: number;
 }) {
   const insert = rod / 100;
-  const glow = 0.14 + power * 0.55;
+  // Optimization: Quantize continuous float props to discrete thresholds to prevent
+  // continuous DOM style attribute churn and SVG VDOM reconciliations on 30 FPS animation ticks.
+  const rodY = Math.round(96 + insert * 155);
+  const glow = (Math.round((0.14 + power * 0.55) * 50) / 50).toFixed(2);
   const coolHue = tcool > 320 ? "var(--color-warn)" : "var(--color-primary)";
   const coreColor = tfuel > 850 ? "var(--color-warn)" : "var(--color-primary)";
-  const pinBase = 0.12 + power * 0.55;
+  const pinBase = Math.round((0.12 + power * 0.55) * 50) / 50;
+  const fluxPeak = (Math.round((0.4 + power * 0.45) * 40) / 40).toFixed(2);
   const sparkCount = Math.min(14, Math.floor(power * 16) + 2);
   const fluxCount = Math.min(22, Math.floor(power * 20) + 4);
   const steamCount = Math.min(10, Math.floor(power * 12) + 2);
@@ -89,8 +93,8 @@ export const ReactorSchematic = memo(function ReactorSchematic({
   const flux = STATIC_FLUX[fluxCount] ?? STATIC_FLUX[0]!;
   const sparks = STATIC_SPARKS[sparkCount] ?? STATIC_SPARKS[0]!;
 
-  const spinDur = Math.max(0.16, 1.5 - power * 1.25);
-  const rodY = 96 + insert * 155;
+  const spinDur = (Math.round(Math.max(0.16, 1.5 - power * 1.25) * 20) / 20).toFixed(2);
+  const genSpinDur = (Math.round(Math.max(0.2, 1.4 - power * 1.1) * 20) / 20).toFixed(2);
 
   return (
     <div className="rounded-xl bg-card p-3 shadow-border">
@@ -178,7 +182,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
               r={1.4 + (i % 3) * 0.4}
               fill="var(--color-foreground)"
               className="flux-particle"
-              style={{ "--flux-dur": `${f.dur}s`, "--flux-delay": `${f.delay}s`, "--flux-peak": 0.4 + power * 0.45 } as React.CSSProperties}
+              style={{ "--flux-dur": `${f.dur}s`, "--flux-delay": `${f.delay}s`, "--flux-peak": fluxPeak } as React.CSSProperties}
             >
               <animate attributeName="cx" values={`${f.x};${f.x + f.nx};${f.x}`} dur={`${f.dur}s`} begin={`${f.delay}s`} repeatCount="indefinite" />
               <animate attributeName="cy" values={`${f.y};${f.y + f.ny};${f.y}`} dur={`${f.dur * 1.1}s`} begin={`${f.delay}s`} repeatCount="indefinite" />
@@ -264,7 +268,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
         </g>
         <line x1="368" y1="350" x2="388" y2="350" stroke="var(--color-muted-foreground)" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
         <rect x="386" y="336" width="22" height="28" rx="3" fill="var(--color-secondary)" stroke="var(--color-border)" strokeWidth="0.9" />
-        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${Math.max(0.2, 1.4 - power * 1.1)}s`, transformOrigin: "397px 350px" }}>
+        <g className={power > 0.05 ? "turbine-spin" : ""} style={{ animationDuration: `${genSpinDur}s`, transformOrigin: "397px 350px" }}>
           <circle cx="397" cy="350" r="8" fill="none" stroke="var(--color-foreground)" strokeWidth="1.1" opacity="0.5" />
           <line x1="397" y1="343" x2="397" y2="357" stroke="var(--color-foreground)" strokeWidth="1.1" />
         </g>
