@@ -43,6 +43,14 @@ const FEATURED: Record<string, string> = {
 
 const SHELL_NAMES = ["K", "L", "M", "N", "O"];
 
+const FEATURED_PRESETS = [
+  { label: "C-12", zz: 6, nn: 6 },
+  { label: "Fe-56", zz: 26, nn: 30 },
+  { label: "I-131", zz: 53, nn: 78 },
+  { label: "U-235", zz: 92, nn: 143 },
+  { label: "U-238", zz: 92, nn: 146 },
+];
+
 export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: number }) {
   const [z, setZ] = useState(() => Math.min(92, Math.max(1, initialZ ?? 92)));
   const [n, setN] = useState(() => Math.min(160, Math.max(0, initialN ?? 143)));
@@ -97,13 +105,7 @@ export function AtomLab({ initialZ, initialN }: { initialZ?: number; initialN?: 
           </label>
 
           <div className="flex flex-wrap gap-2">
-            {[
-              { label: "C-12", zz: 6, nn: 6 },
-              { label: "Fe-56", zz: 26, nn: 30 },
-              { label: "I-131", zz: 53, nn: 78 },
-              { label: "U-235", zz: 92, nn: 143 },
-              { label: "U-238", zz: 92, nn: 146 },
-            ].map((s) => (
+            {FEATURED_PRESETS.map((s) => (
               <button
                 key={s.label}
                 type="button"

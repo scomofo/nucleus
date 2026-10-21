@@ -4,6 +4,10 @@ import { labAudio } from "@/lib/lab-audio";
 
 type Phase = "idle" | "approach" | "excited" | "split";
 
+// Static arrays allocated once at module load to prevent GC pressure during high-frequency animation ticks
+const GRID_LINES = [80, 160, 240];
+const FLASH_DEGREES = [0, 45, 90, 135, 180, 225, 270, 315];
+
 export function FissionLab() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [neutrons, setNeutrons] = useState(3);
@@ -114,7 +118,7 @@ export function FissionLab() {
           </defs>
 
           <g stroke="currentColor" strokeOpacity="0.04" strokeWidth="0.5">
-            {[80, 160, 240].map((y) => (
+            {GRID_LINES.map((y) => (
               <line key={y} x1="20" y1={y} x2="620" y2={y} />
             ))}
           </g>
@@ -135,7 +139,7 @@ export function FissionLab() {
                 <animate attributeName="r" from="12" to="120" dur="0.4s" fill="freeze" />
                 <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" fill="freeze" />
               </circle>
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+              {FLASH_DEGREES.map((deg) => {
                 const rad = (deg * Math.PI) / 180;
                 return (
                   <line
