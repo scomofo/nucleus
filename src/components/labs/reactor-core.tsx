@@ -58,6 +58,48 @@ const STATIC_SPARKS = Array.from({ length: 15 }, (_, count) =>
   })),
 );
 
+type ReactorSchematicProps = {
+  rod: number;
+  power: number;
+  hot: boolean;
+  tcool: number;
+  tfuel: number;
+  scram: boolean;
+  demand?: number;
+};
+
+// Optimization: Compare computed visual output values in React.memo comparison function
+// to skip VDOM reconciliations on 30 FPS animation ticks when rendered SVG output would be identical.
+function areSchematicPropsEqual(prev: ReactorSchematicProps, next: ReactorSchematicProps): boolean {
+  if (
+    prev.hot !== next.hot ||
+    prev.scram !== next.scram ||
+    prev.demand !== next.demand
+  ) {
+    return false;
+  }
+  // Control rod vertical pixel position
+  if (Math.round(96 + (prev.rod / 100) * 155) !== Math.round(96 + (next.rod / 100) * 155)) {
+    return false;
+  }
+  // Temperature color threshold states
+  if ((prev.tcool > 320) !== (next.tcool > 320) || (prev.tfuel > 850) !== (next.tfuel > 850)) {
+    return false;
+  }
+  // Power visual attributes (bar width, spark/flux/steam counts, glow, spin durations, power text)
+  if (
+    (prev.power * 100).toFixed(0) !== (next.power * 100).toFixed(0) ||
+    Math.round(prev.power * 200) !== Math.round(next.power * 200) ||
+    Math.round((0.14 + prev.power * 0.55) * 50) !== Math.round((0.14 + next.power * 0.55) * 50) ||
+    Math.min(14, Math.floor(prev.power * 16) + 2) !== Math.min(14, Math.floor(next.power * 16) + 2) ||
+    Math.min(22, Math.floor(prev.power * 20) + 4) !== Math.min(22, Math.floor(next.power * 20) + 4) ||
+    Math.min(10, Math.floor(prev.power * 12) + 2) !== Math.min(10, Math.floor(next.power * 12) + 2)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export const ReactorSchematic = memo(function ReactorSchematic({
   rod,
   power,
@@ -66,15 +108,7 @@ export const ReactorSchematic = memo(function ReactorSchematic({
   tfuel,
   scram,
   demand,
-}: {
-  rod: number;
-  power: number;
-  hot: boolean;
-  tcool: number;
-  tfuel: number;
-  scram: boolean;
-  demand?: number;
-}) {
+}: ReactorSchematicProps) {
   const insert = rod / 100;
   // Optimization: Quantize continuous float props to discrete thresholds to prevent
   // continuous DOM style attribute churn and SVG VDOM reconciliations on 30 FPS animation ticks.
@@ -288,4 +322,4 @@ export const ReactorSchematic = memo(function ReactorSchematic({
       </svg>
     </div>
   );
-});
+}, areSchematicPropsEqual);
