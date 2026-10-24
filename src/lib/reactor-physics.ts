@@ -16,6 +16,13 @@ export const DELAYED_GROUPS = [
 
 export const BETA = DELAYED_GROUPS.reduce((s, g) => s + g.beta, 0); // ≈ 0.0065
 
+/**
+ * Pre-computed effective delayed decay constant (λ_eff) at module load
+ * to eliminate array reduction overhead during 30 FPS period() evaluations.
+ */
+export const LAMBDA_EFF =
+  DELAYED_GROUPS.reduce((s, g) => s + g.beta * g.lambda, 0) / BETA;
+
 /** Effective prompt lifetime (s) — stretched for teaching. */
 export const LAMBDA_PROMPT = 0.08;
 
@@ -96,9 +103,7 @@ export function period(s: ReactorState): number | null {
     // prompt supercritical — very short period
     return LAMBDA_PROMPT / (rho - BETA + 1e-9);
   }
-  const lambdaEff =
-    DELAYED_GROUPS.reduce((s, g) => s + g.beta * g.lambda, 0) / BETA;
-  return (BETA - rho) / (lambdaEff * rho + 1e-12);
+  return (BETA - rho) / (LAMBDA_EFF * rho + 1e-12);
 }
 
 /** Advance physics by dt seconds (substeps for stability). */
