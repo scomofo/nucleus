@@ -38,6 +38,48 @@ function resolveIso(id?: string) {
   return ISOTOPES.find((i) => i.id === id) ?? ISOTOPES[1];
 }
 
+// Optimization: Extract and memoize particle overlay to compute `now` once per render pass
+// and skip VDOM reconciliations on ticks where particle state is unchanged.
+const ParticleOverlay = memo(function ParticleOverlay({ particles }: { particles: Particle[] }) {
+  if (!particles.length) return null;
+  const now = performance.now();
+  return (
+    <div className="pointer-events-none absolute inset-3 sm:inset-4">
+      {particles.map((pt) => {
+        const age = (now - pt.born) / 800;
+        const opacity = Math.max(0, 1 - age);
+        if (pt.kind === "gamma") {
+          return (
+            <span
+              key={pt.id}
+              className="absolute block h-px w-5 origin-left bg-warn"
+              style={{
+                left: `calc(${(pt.x / COLS) * 100}% + 4px)`,
+                top: `calc(${(pt.y / 12) * 100}% + 6px)`,
+                opacity: opacity * 0.8,
+                transform: `rotate(${pt.dx * 3}deg) translateX(${age * 14}px) scaleX(${1 + age})`,
+              }}
+            />
+          );
+        }
+        return (
+          <span
+            key={pt.id}
+            className="absolute block size-2 rounded-full bg-primary"
+            style={{
+              left: `calc(${(pt.x / COLS) * 100}% + 4px)`,
+              top: `calc(${(pt.y / 12) * 100}% + 4px)`,
+              opacity,
+              transform: `translate(${pt.dx * age}px, ${pt.dy * age}px) scale(${1 - age * 0.55})`,
+              boxShadow: "0 0 8px var(--color-primary)",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+});
+
 // Optimization: Pass discrete remaining count instead of continuous float remainFrac
 // so React.memo can skip re-rendering 144 grid VDOM nodes on ticks where remaining count is unchanged.
 const NucleiGrid = memo(function NucleiGrid({ remaining }: { remaining: number }) {
@@ -220,39 +262,7 @@ export function HalfLifeLab({ initialIso }: { initialIso?: string }) {
 
       <div className="relative rounded-xl bg-card p-3 shadow-border sm:p-4">
         <NucleiGrid remaining={remaining} />
-        <div className="pointer-events-none absolute inset-3 sm:inset-4">
-          {particles.map((pt) => {
-            const age = (performance.now() - pt.born) / 800;
-            const opacity = Math.max(0, 1 - age);
-            if (pt.kind === "gamma") {
-              return (
-                <span
-                  key={pt.id}
-                  className="absolute block h-px w-5 origin-left bg-warn"
-                  style={{
-                    left: `calc(${(pt.x / COLS) * 100}% + 4px)`,
-                    top: `calc(${(pt.y / 12) * 100}% + 6px)`,
-                    opacity: opacity * 0.8,
-                    transform: `rotate(${pt.dx * 3}deg) translateX(${age * 14}px) scaleX(${1 + age})`,
-                  }}
-                />
-              );
-            }
-            return (
-              <span
-                key={pt.id}
-                className="absolute block size-2 rounded-full bg-primary"
-                style={{
-                  left: `calc(${(pt.x / COLS) * 100}% + 4px)`,
-                  top: `calc(${(pt.y / 12) * 100}% + 4px)`,
-                  opacity,
-                  transform: `translate(${pt.dx * age}px, ${pt.dy * age}px) scale(${1 - age * 0.55})`,
-                  boxShadow: "0 0 8px var(--color-primary)",
-                }}
-              />
-            );
-          })}
-        </div>
+        <ParticleOverlay particles={particles} />
       </div>
 
       <DecayCurveChart remainFrac={remainFrac} markerX={markerX} markerY={markerY} daughter={iso.daughter} />
