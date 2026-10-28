@@ -5,14 +5,19 @@ import { GLOSSARY } from "@/lib/curriculum";
 
 export const Route = createFileRoute("/glossary")({ component: GlossaryPage });
 
+// Optimization: Pre-compute normalized lowercased search targets for static glossary items
+// once at module load time to eliminate string allocations and lowercasing overhead on every keypress.
+const GLOSSARY_WITH_SEARCH = GLOSSARY.map((e) => ({
+  ...e,
+  searchText: `${e.term} ${e.def}`.toLowerCase(),
+}));
+
 function GlossaryPage() {
   const [q, setQ] = useState("");
   const items = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    if (!needle) return GLOSSARY;
-    return GLOSSARY.filter(
-      (e) => e.term.toLowerCase().includes(needle) || e.def.toLowerCase().includes(needle),
-    );
+    if (!needle) return GLOSSARY_WITH_SEARCH;
+    return GLOSSARY_WITH_SEARCH.filter((e) => e.searchText.includes(needle));
   }, [q]);
 
   return (
