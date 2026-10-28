@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LabSwitch } from "@/components/labs/lab-switch";
@@ -21,7 +22,21 @@ function LessonPage() {
   const prev = idx > 0 ? MODULES[idx - 1] : null;
   const next = idx < MODULES.length - 1 ? MODULES[idx + 1] : null;
   const { read, quizBest, markRead } = useProgress();
-  const done = moduleComplete(mod.id, read, quizBest);
+
+  // Optimization: Pre-compute a Set of completed module IDs when progress state changes.
+  // This avoids running O(M) `read.includes(id)` array scans for every module inside the
+  // `MODULES.map` iteration on every render pass.
+  const completedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of MODULES) {
+      if (moduleComplete(m.id, read, quizBest)) {
+        set.add(m.id);
+      }
+    }
+    return set;
+  }, [read, quizBest]);
+
+  const done = completedSet.has(mod.id);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row">
@@ -44,7 +59,7 @@ function LessonPage() {
               >
                 <span className="mr-2 font-mono text-xs tabular-nums">{m.number}</span>
                 {m.title}
-                {moduleComplete(m.id, read, quizBest) ? (
+                {completedSet.has(m.id) ? (
                   <span className="ml-auto size-1.5 rounded-full bg-ok" />
                 ) : null}
               </Link>
