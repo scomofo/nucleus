@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { labAudio } from "@/lib/lab-audio";
 
@@ -6,7 +6,36 @@ type Phase = "idle" | "approach" | "excited" | "split";
 
 // Static arrays allocated once at module load to prevent GC pressure during high-frequency animation ticks
 const GRID_LINES = [80, 160, 240];
-const FLASH_DEGREES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+// Optimization: Pre-compute static flash ray geometries and target strings at module initialization
+// to eliminate runtime trigonometric operations, string formatting, and object allocations during flash.
+const STATIC_FLASH_RAYS = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return {
+    deg,
+    x1: 320,
+    y1: 140,
+    x2Start: 320 + cos * 100,
+    y2Start: 140 + sin * 100,
+    x2End: String(320 + cos * 130),
+    y2End: String(140 + sin * 130),
+  };
+});
+
+// Optimization: Pre-compute prompt neutron target coordinate strings for particle counts 0..5
+// to perform fast O(1) array lookup in Fragments, eliminating useMemo overhead and runtime trig calculations.
+const STATIC_NEUTRON_TARGETS = Array.from({ length: 6 }, (_, count) =>
+  Array.from({ length: count }, (_, i) => {
+    const deg = -55 + i * (110 / Math.max(1, count - 1));
+    const rad = (deg * Math.PI) / 180;
+    return {
+      tx: String(320 + Math.cos(rad) * (160 + i * 15)),
+      ty: String(140 + Math.sin(rad) * (95 + i * 12)),
+    };
+  }),
+);
 
 export function FissionLab() {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -139,25 +168,22 @@ export function FissionLab() {
                 <animate attributeName="r" from="12" to="120" dur="0.4s" fill="freeze" />
                 <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" fill="freeze" />
               </circle>
-              {FLASH_DEGREES.map((deg) => {
-                const rad = (deg * Math.PI) / 180;
-                return (
-                  <line
-                    key={deg}
-                    x1="320"
-                    y1="140"
-                    x2={320 + Math.cos(rad) * 100}
-                    y2={140 + Math.sin(rad) * 100}
-                    stroke="var(--color-warn)"
-                    strokeWidth="1.5"
-                    strokeOpacity="0.7"
-                  >
-                    <animate attributeName="stroke-opacity" from="0.8" to="0" dur="0.45s" fill="freeze" />
-                    <animate attributeName="x2" from="320" to={String(320 + Math.cos(rad) * 130)} dur="0.45s" fill="freeze" />
-                    <animate attributeName="y2" from="140" to={String(140 + Math.sin(rad) * 130)} dur="0.45s" fill="freeze" />
-                  </line>
-                );
-              })}
+              {STATIC_FLASH_RAYS.map((ray) => (
+                <line
+                  key={ray.deg}
+                  x1={ray.x1}
+                  y1={ray.y1}
+                  x2={ray.x2Start}
+                  y2={ray.y2Start}
+                  stroke="var(--color-warn)"
+                  strokeWidth="1.5"
+                  strokeOpacity="0.7"
+                >
+                  <animate attributeName="stroke-opacity" from="0.8" to="0" dur="0.45s" fill="freeze" />
+                  <animate attributeName="x2" from="320" to={ray.x2End} dur="0.45s" fill="freeze" />
+                  <animate attributeName="y2" from="140" to={ray.y2End} dur="0.45s" fill="freeze" />
+                </line>
+              ))}
             </>
           )}
 
@@ -248,11 +274,8 @@ const Nucleus = memo(function Nucleus({ phase }: { phase: Phase }) {
 });
 
 const Fragments = memo(function Fragments({ n, delayed }: { n: number; delayed: number }) {
-  // Optimization: Memoize neutron angles by count `n` to avoid re-allocating array on renders
-  const neutronAngles = useMemo(
-    () => Array.from({ length: n }, (_, i) => -55 + i * (110 / Math.max(1, n - 1))),
-    [n],
-  );
+  // Fast O(1) static lookup from pre-computed tables: 0 runtime array allocations or trig math
+  const targets = STATIC_NEUTRON_TARGETS[n] ?? STATIC_NEUTRON_TARGETS[0]!;
   return (
     <g>
       <g>
@@ -269,17 +292,12 @@ const Fragments = memo(function Fragments({ n, delayed }: { n: number; delayed: 
         </ellipse>
         <text x="495" y="245" fill="var(--color-muted-foreground)" fontSize="11">heavier fragment</text>
       </g>
-      {neutronAngles.map((deg, i) => {
-        const rad = (deg * Math.PI) / 180;
-        const tx = 320 + Math.cos(rad) * (160 + i * 15);
-        const ty = 140 + Math.sin(rad) * (95 + i * 12);
-        return (
-          <circle key={i} r="5.5" fill="currentColor" filter="url(#softGlow)" cx="320" cy="140">
-            <animate attributeName="cx" from="320" to={String(tx)} dur="0.8s" fill="freeze" />
-            <animate attributeName="cy" from="140" to={String(ty)} dur="0.8s" fill="freeze" />
-          </circle>
-        );
-      })}
+      {targets.map((pt, i) => (
+        <circle key={i} r="5.5" fill="currentColor" filter="url(#softGlow)" cx="320" cy="140">
+          <animate attributeName="cx" from="320" to={pt.tx} dur="0.8s" fill="freeze" />
+          <animate attributeName="cy" from="140" to={pt.ty} dur="0.8s" fill="freeze" />
+        </circle>
+      ))}
       {delayed >= 1 && (
         <circle cx="150" cy="90" r="4.5" fill="var(--color-warn)" opacity="0.9">
           <animate attributeName="cy" values="90;60" dur="1.2s" repeatCount="indefinite" />
