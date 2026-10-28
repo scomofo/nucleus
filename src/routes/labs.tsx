@@ -81,9 +81,12 @@ function LabsPage() {
     [navigate],
   );
 
-  function applyPreset(p: (typeof PRESETS)[number]) {
-    navigate({ search: p.search });
-  }
+  const applyPreset = useCallback(
+    (p: (typeof PRESETS)[number]) => {
+      navigate({ search: p.search });
+    },
+    [navigate],
+  );
 
   async function share() {
     const url = typeof window !== "undefined" ? window.location.href : "";
