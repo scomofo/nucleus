@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { HeroAtom } from "@/components/hero-atom";
@@ -9,8 +10,27 @@ import { moduleComplete, useProgress } from "@/lib/progress";
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  const { read, quizBest } = useProgress();
-  const next = MODULES.find((m) => !moduleComplete(m.id, read, quizBest)) ?? MODULES[0];
+  // Optimization: Use granular selectors to only subscribe to necessary state slices from Zustand.
+  const read = useProgress((s) => s.read);
+  const quizBest = useProgress((s) => s.quizBest);
+
+  // Optimization: Pre-compute a Set of completed module IDs when progress state changes.
+  // This avoids running O(M) `read.includes(id)` array scans inside `MODULES.find`
+  // and for every module inside the `MODULES.map` iteration on every render pass.
+  const completedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of MODULES) {
+      if (moduleComplete(m.id, read, quizBest)) {
+        set.add(m.id);
+      }
+    }
+    return set;
+  }, [read, quizBest]);
+
+  const next = useMemo(
+    () => MODULES.find((m) => !completedSet.has(m.id)) ?? MODULES[0]!,
+    [completedSet],
+  );
 
   return (
     <main className="flex-1">
@@ -56,7 +76,7 @@ function Home() {
 
           <ol className="flex flex-col">
             {MODULES.map((mod, i) => {
-              const done = moduleComplete(mod.id, read, quizBest);
+              const done = completedSet.has(mod.id);
               const score = quizBest[mod.id];
               return (
                 <li key={mod.id} className="border-t border-border">
