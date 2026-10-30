@@ -87,8 +87,10 @@ function areSchematicPropsEqual(prev: ReactorSchematicProps, next: ReactorSchema
     return false;
   }
   // Power visual attributes (bar width, spark/flux/steam counts, glow, spin durations, power text)
+  // Optimization: Use integer comparison Math.round(power * 100) instead of (power * 100).toFixed(0)
+  // to avoid temporary string allocations during 30 FPS RAF simulation prop comparisons.
   if (
-    (prev.power * 100).toFixed(0) !== (next.power * 100).toFixed(0) ||
+    Math.round(prev.power * 100) !== Math.round(next.power * 100) ||
     Math.round(prev.power * 200) !== Math.round(next.power * 200) ||
     Math.round((0.14 + prev.power * 0.55) * 50) !== Math.round((0.14 + next.power * 0.55) * 50) ||
     Math.min(14, Math.floor(prev.power * 16) + 2) !== Math.min(14, Math.floor(next.power * 16) + 2) ||
