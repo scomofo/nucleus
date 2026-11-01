@@ -79,9 +79,14 @@ const audio = new ReactorAudio();
 const TRIP = { fuel: 900, cool: 340, power: 110, keff: 1.006 };
 
 export function ReactorLab(props: { initialRod?: number } = {}) {
-  const start = createReactorState({ rod: props.initialRod ?? 62, n: 0.2 });
-  const sim = useRef<ReactorState>(createReactorState({ ...start }));
-  const [view, setView] = useState<ReactorState>(() => createReactorState({ ...start }));
+  // Optimization: Lazy-initialize mutable simulation ref.
+  // Passing createReactorState(...) directly to useRef(...) executes on EVERY render pass
+  // (~30 times/sec during active RAF loop), allocating discarded objects and arrays each tick.
+  const sim = useRef<ReactorState | null>(null);
+  const currentSim = (sim.current ??= createReactorState({ rod: props.initialRod ?? 62, n: 0.2 }));
+
+  // Lazy-initialize React state only once during mounting
+  const [view, setView] = useState<ReactorState>(() => createReactorState({ rod: props.initialRod ?? 62, n: 0.2 }));
   const [running, setRunning] = useState(true);
   const [muted, setMuted] = useState(false);
   const [demand, setDemand] = useState(100);
@@ -120,20 +125,23 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      if (autoRef.current && !sim.current.scram) {
-        const err = demandRef.current / 100 - sim.current.n;
+      if (autoRef.current && !currentSim.scram) {
+        const err = demandRef.current / 100 - currentSim.n;
         if (Math.abs(err) > 0.02) {
-          sim.current.rod = Math.max(0, Math.min(100, sim.current.rod - err * 8 * dt * 12));
+          currentSim.rod = Math.max(0, Math.min(100, currentSim.rod - err * 8 * dt * 12));
         }
       }
 
-      stepReactor(sim.current, dt);
+      stepReactor(currentSim, dt);
 
       if (now - lastUI >= 33) {
         lastUI = now;
-        setView({ ...sim.current, c: [...sim.current.c] });
+        // Optimization: Shallow clone currentSim without re-spreading the precursor array `c`
+        // on every 30 FPS UI update. The `c` array is only used internally by stepReactor()
+        // and is never read or mutated by the view layer.
+        setView({ ...currentSim });
       }
-      if (sim.current.tfuel > TRIP.fuel || sim.current.tcool > TRIP.cool) {
+      if (currentSim.tfuel > TRIP.fuel || currentSim.tcool > TRIP.cool) {
         if (now - lastAlarm.current > 1200) {
           lastAlarm.current = now;
           audio.playAlarm();
@@ -144,9 +152,9 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
-      setView({ ...sim.current, c: [...sim.current.c] });
+      setView({ ...currentSim });
     };
-  }, [running]);
+  }, [running, currentSim]);
 
   const k = keff(view);
   const powerPct = view.n * 100;
@@ -155,16 +163,16 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
   const rho$ = rhoDollars(view);
 
   function setRod(v: number) {
-    sim.current.rod = v;
-    sim.current.scram = false;
+    currentSim.rod = v;
+    currentSim.scram = false;
     setAutoDemand(false);
-    setView({ ...sim.current, c: [...sim.current.c] });
+    setView({ ...currentSim });
   }
 
   function reset() {
     const next = createReactorState({ rod: props.initialRod ?? 62, n: 0.2 });
     sim.current = next;
-    setView({ ...next, c: [...next.c] });
+    setView(next);
     setAutoDemand(false);
     setDemand(100);
   }
@@ -238,7 +246,7 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
             onValueChange={(v) => {
               setDemand(v[0] ?? 100);
               setAutoDemand(true);
-              sim.current.scram = false;
+              currentSim.scram = false;
             }}
           />
           <span className="mt-1 flex justify-between text-xs text-muted-foreground">
@@ -254,7 +262,7 @@ export function ReactorLab(props: { initialRod?: number } = {}) {
             variant="outline"
             onClick={() => {
               audio.playScram();
-              sim.current.scram = true;
+              currentSim.scram = true;
               setAutoDemand(false);
             }}
           >
