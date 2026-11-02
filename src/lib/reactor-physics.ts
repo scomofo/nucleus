@@ -26,6 +26,15 @@ export const LAMBDA_EFF =
 /** Effective prompt lifetime (s) — stretched for teaching. */
 export const LAMBDA_PROMPT = 0.08;
 
+/**
+ * Pre-computed static equilibrium precursor factors: (β_i / (Λ * λ_i))
+ * Pre-computed at module initialization to eliminate per-element division operations
+ * during reactor state initialization and reset cycles.
+ */
+const PRECURSOR_EQUILIBRIUM_FACTORS = DELAYED_GROUPS.map(
+  (g) => g.beta / (LAMBDA_PROMPT * g.lambda),
+);
+
 /** Reactivity coefficients (Δk / °C). */
 export const ALPHA_FUEL = -2.5e-5; // Doppler
 export const ALPHA_COOL = -1.5e-4; // moderator density
@@ -58,9 +67,10 @@ export type ReactorState = {
 export function createReactorState(overrides?: Partial<ReactorState>): ReactorState {
   const n = overrides?.n ?? 0.2;
   // Equilibrium precursors: c_i = (β_i / (Λ λ_i)) n
+  // Optimization: Multiply pre-computed equilibrium factors by n instead of re-evaluating divisions.
   const c =
     overrides?.c ??
-    DELAYED_GROUPS.map((g) => (g.beta / (LAMBDA_PROMPT * g.lambda)) * n);
+    PRECURSOR_EQUILIBRIUM_FACTORS.map((factor) => factor * n);
   return {
     n,
     c,

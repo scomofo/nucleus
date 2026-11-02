@@ -15,3 +15,7 @@
 ## 2025-05-21 - Quantize Props Passed to Memoized Components in Animation Loops
 **Learning:** Passing continuous floating-point state values (e.g. animation fractions updated at 25-60 Hz) to `React.memo` components defeats prop equality checks on every tick. Quantizing the prop to a discrete state (e.g., discrete integer count `remaining` instead of float `remainFrac`) allows `React.memo` to skip VDOM re-renders on ticks where the discrete state doesn't change.
 **Action:** Pass discrete thresholds or integer counts to memoized sub-components when continuous floats are not needed for internal component rendering.
+
+## 2025-05-22 - Lazy-Initialize Simulation Refs in RAF Components
+**Learning:** Initializing `useRef` directly with a complex factory function (e.g. `useRef(createReactorState(...))`) evaluates the factory argument on every single component render. In components re-rendering at 30 FPS, this causes 30 discarded allocations per second. In addition, deep copying immutable internal physics arrays (like delayed precursor concentration array `c`) into UI view state at 30 FPS adds unnecessary GC churn when the view layer only needs top-level scalar telemetry.
+**Action:** Use `useRef<T | null>(null)` with nullish coalescing assignment (`(ref.current ??= init())`) for mutable simulation refs, and only clone top-level state needed by the view layer.
