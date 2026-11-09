@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -18,9 +18,16 @@ const NAV = [
 export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hydrated = useProgressHydrated();
-  const { read, quizBest } = useProgress();
-  const done = hydrated ? MODULES.filter((m) => moduleComplete(m.id, read, quizBest)).length : 0;
-  const pct = Math.round((done / MODULES.length) * 100);
+  // Optimization: Use granular selectors to avoid re-rendering SiteHeader when non-subscribed
+  // store methods or unrelated actions change, and memoize completion calculations so that
+  // route pathname transitions do not perform redundant array filters over MODULES.
+  const read = useProgress((s) => s.read);
+  const quizBest = useProgress((s) => s.quizBest);
+  const pct = useMemo(() => {
+    if (!hydrated) return 0;
+    const done = MODULES.filter((m) => moduleComplete(m.id, read, quizBest)).length;
+    return Math.round((done / MODULES.length) * 100);
+  }, [hydrated, read, quizBest]);
   const [open, setOpen] = useState(false);
 
   return (
