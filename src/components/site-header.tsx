@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -18,9 +18,18 @@ const NAV = [
 export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hydrated = useProgressHydrated();
-  const { read, quizBest } = useProgress();
-  const done = hydrated ? MODULES.filter((m) => moduleComplete(m.id, read, quizBest)).length : 0;
-  const pct = Math.round((done / MODULES.length) * 100);
+  // Optimization: Use granular selectors to avoid re-rendering when other store actions or properties change
+  const read = useProgress((s) => s.read);
+  const quizBest = useProgress((s) => s.quizBest);
+
+  // Optimization: Memoize completed course percentage to avoid re-running the array filter over MODULES
+  // on every route transition render when pathname changes.
+  const pct = useMemo(() => {
+    if (!hydrated) return 0;
+    const done = MODULES.filter((m) => moduleComplete(m.id, read, quizBest)).length;
+    return Math.round((done / MODULES.length) * 100);
+  }, [hydrated, read, quizBest]);
+
   const [open, setOpen] = useState(false);
 
   return (
@@ -127,7 +136,8 @@ export function AtomMark({ className }: { className?: string }) {
   );
 }
 
-export function SiteFooter() {
+// Optimization: Memoize static footer component to skip DOM reconciliations across route changes
+export const SiteFooter = memo(function SiteFooter() {
   const reset = useProgress((s) => s.reset);
   return (
     <footer className="border-t border-border">
@@ -149,4 +159,4 @@ export function SiteFooter() {
       </div>
     </footer>
   );
-}
+});
