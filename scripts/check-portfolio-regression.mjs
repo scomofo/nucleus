@@ -6,8 +6,13 @@ if (!base) throw new Error("Pass the running application's base URL.");
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    localStorage.setItem("nucleus-progress", JSON.stringify({ state: { read: ["atom"], quizBest: {} }, version: 0 }));
+  });
   await page.goto(new URL("/learn/atom", base).href);
+  await page.locator("article").getByText("Complete", { exact: true }).waitFor();
   await page.getByRole("tab", { name: "Quiz" }).click();
+  await page.getByRole("tabpanel").getByRole("radio").first().waitFor();
   for (const question of await page.getByRole("tabpanel").locator("fieldset").all()) {
     await question.getByRole("radio").first().check();
   }
