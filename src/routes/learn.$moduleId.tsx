@@ -81,7 +81,7 @@ function LessonPage() {
           {done ? <Badge variant="ok">Complete</Badge> : null}
         </div>
 
-        <Tabs defaultValue="read" className="mt-8">
+        <Tabs key={mod.id} defaultValue="read" className="mt-8">
           <TabsList>
             <TabsTrigger value="read">Read</TabsTrigger>
             {mod.lab ? <TabsTrigger value="lab">Lab</TabsTrigger> : null}
