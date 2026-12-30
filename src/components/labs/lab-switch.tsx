@@ -1,38 +1,43 @@
-import { memo } from "react";
-import { AtomLab } from "@/components/labs/atom-lab";
-import { FissionLab } from "@/components/labs/fission-lab";
-import { HalfLifeLab } from "@/components/labs/half-life-lab";
-import { ReactorLab } from "@/components/labs/reactor-lab";
 import type { LabId } from "@/lib/curriculum";
+import { DEFAULT_ROD } from "@/lib/reactor-physics";
+import { ISOTOPES, type LabSearch } from "@/lib/lab-models";
+import { AtomLab } from "./atom-lab";
+import { FissionLab } from "./fission-lab";
+import { HalfLifeLab } from "./half-life-lab";
+import { ReactorLab } from "./reactor-lab";
+import "./labs.css";
 
-export type LabSearch = {
-  lab: LabId;
-  rod?: number;
-  z?: number;
-  n?: number;
-  iso?: string;
-};
+export type { LabSearch } from "@/lib/lab-models";
 
-type LabSwitchProps = {
+type LabProps = {
   id: LabId;
-  search?: LabSearch;
+  search: LabSearch;
+  onChange: (next: LabSearch) => void;
 };
 
-// Optimization: Compare lab ID and primitive search query params to skip unnecessary lab sub-tree
-// re-renders when TanStack Router's useSearch returns a new search object reference with identical values.
-function areLabSwitchPropsEqual(prev: LabSwitchProps, next: LabSwitchProps): boolean {
-  if (prev.id !== next.id) return false;
+// The standalone page keeps a shareable setup in the URL. The same labs in a
+// lesson own their settings locally so interacting never leaves the lesson.
+export function LabSwitch({ id, search: settings, onChange: update }: LabProps) {
+  const iso = ISOTOPES.find((i) => i.id === settings.iso) ?? ISOTOPES[1];
   return (
-    prev.search?.rod === next.search?.rod &&
-    prev.search?.z === next.search?.z &&
-    prev.search?.n === next.search?.n &&
-    prev.search?.iso === next.search?.iso
+    <div className="lab-workspace">
+      {id === "atom" && (
+        <AtomLab
+          z={settings.z ?? 6}
+          n={settings.n ?? 6}
+          onChange={(z, n) => update({ lab: id, z, n })}
+        />
+      )}
+      {id === "halflife" && (
+        <HalfLifeLab key={iso.id} isotope={iso} onChange={(iso) => update({ lab: id, iso })} />
+      )}
+      {id === "fission" && <FissionLab />}
+      {id === "reactor" && (
+        <ReactorLab
+          rod={settings.rod ?? DEFAULT_ROD}
+          onChange={(rod) => update({ lab: id, rod })}
+        />
+      )}
+    </div>
   );
 }
-
-export const LabSwitch = memo(function LabSwitch({ id, search }: LabSwitchProps) {
-  if (id === "atom") return <AtomLab initialZ={search?.z} initialN={search?.n} />;
-  if (id === "halflife") return <HalfLifeLab initialIso={search?.iso} />;
-  if (id === "fission") return <FissionLab />;
-  return <ReactorLab initialRod={search?.rod} />;
-}, areLabSwitchPropsEqual);

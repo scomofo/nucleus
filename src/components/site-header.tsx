@@ -1,105 +1,193 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu } from "lucide-react";
-import { memo, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  BookOpen,
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronRight,
+  CircleCheck,
+  FlaskConical,
+  BookA,
+  Menu,
+  RotateCcw,
+} from "lucide-react";
+import { useState } from "react";
+import { Description } from "@radix-ui/react-dialog";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { MODULES } from "@/lib/curriculum";
-import { moduleComplete, useProgress, useProgressHydrated } from "@/lib/progress";
-import { cn } from "@/lib/utils";
+import { PASS_SCORE, useCourse, useProgress, useProgressSync } from "@/lib/progress";
 
-const NAV = [
-  { to: "/", label: "Curriculum" },
-  { to: "/labs", label: "Labs" },
-  { to: "/compare", label: "Compare" },
-  { to: "/glossary", label: "Glossary" },
+function Brand() {
+  return (
+    <Link className="brand" to="/">
+      <img alt="" width={36} height={36} src="/favicon.svg" />
+      Nucleus
+    </Link>
+  );
+}
+
+const links = [
+  { to: "/", label: "Course", icon: BookOpen },
+  { to: "/labs", label: "Labs", icon: FlaskConical },
+  { to: "/compare", label: "Compare", icon: ChartNoAxesColumn },
+  { to: "/glossary", label: "Glossary", icon: BookA },
 ] as const;
 
-export function SiteHeader() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const hydrated = useProgressHydrated();
-  // Optimization: Use granular selectors to avoid re-rendering when other store actions or properties change
-  const read = useProgress((s) => s.read);
-  const quizBest = useProgress((s) => s.quizBest);
-
-  // Optimization: Memoize completed course percentage to avoid re-running the array filter over MODULES
-  // on every route transition render when pathname changes.
-  const pct = useMemo(() => {
-    if (!hydrated) return 0;
-    const done = MODULES.filter((m) => moduleComplete(m.id, read, quizBest)).length;
-    return Math.round((done / MODULES.length) * 100);
-  }, [hydrated, read, quizBest]);
-
-  const [open, setOpen] = useState(false);
-
+function Navigation({ close }: { close?: () => void }) {
+  const path = useRouterState({ select: (state) => state.location.pathname });
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-16 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 text-foreground">
-          <AtomMark />
-          <span className="font-display text-lg font-medium tracking-tight">Nucleus</span>
-        </Link>
+    <nav className="main-links" aria-label="Main">
+      {links.map(({ to, label, icon: Icon }) => {
+        const active = path === to || (to === "/" && path.startsWith("/learn/"));
+        return (
+          <Link
+            key={to}
+            to={to}
+            search={to === "/labs" ? { lab: "atom" } : {}}
+            data-current={active}
+            onClick={close}
+          >
+            <Icon size={18} aria-hidden />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
-        <nav className="ml-4 hidden items-center gap-1 md:flex">
-          {NAV.map((item) => {
-            const active =
-              item.to === "/"
-                ? pathname === "/" || pathname.startsWith("/learn")
-                : pathname === item.to || pathname.startsWith(`${item.to}/`);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150",
-                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="ml-auto hidden items-center gap-3 sm:flex">
-          <div className="w-28">
-            <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-              <span>Progress</span>
-              <span className="font-mono tabular-nums">{pct}%</span>
-            </div>
-            <Progress value={pct} />
-          </div>
+function ProgressPanel() {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const { finished, quizBest, started } = useCourse();
+  const { reset, temporary } = useProgress();
+  const percent = Math.round((finished.length / MODULES.length) * 100);
+  function changeOpen(value: boolean) {
+    setOpen(value);
+    setConfirm(false);
+  }
+  return (
+    <Sheet open={open} onOpenChange={changeOpen}>
+      <SheetTrigger asChild>
+        <button className="progress-trigger" aria-label={`My progress, ${percent}% complete`}>
+          <span
+            className="progress-ring"
+            style={{
+              background: `conic-gradient(var(--color-primary) ${percent}%,var(--color-border) 0)`,
+            }}
+          />
+          <span className="hidden sm:inline">Progress</span>
+          <span className="tabular-nums">{percent}%</span>
+          <ChevronDown size={15} aria-hidden />
+        </button>
+      </SheetTrigger>
+      <SheetContent className="w-full max-w-md overflow-auto p-6 sm:p-8">
+        <SheetTitle className="text-3xl font-semibold tracking-tight">My progress</SheetTitle>
+        <Description className="mt-1 text-sm text-muted-foreground">
+          {temporary
+            ? "Browser storage is unavailable. Progress lasts until the page reloads."
+            : "Progress is saved in this browser."}{" "}
+          Mark a lesson as read or score at least {PASS_SCORE}% on its quiz to complete it.
+        </Description>
+        <div className="mt-7 mb-3 flex items-center justify-between font-semibold">
+          <span>
+            {finished.length} of {MODULES.length} lessons complete
+          </span>
+          <span>{percent}%</span>
         </div>
+        <div className="mb-7 flex gap-1" aria-hidden>
+          {MODULES.map((lesson) => (
+            <span
+              key={lesson.id}
+              className={`h-1.5 flex-1 rounded-full ${finished.includes(lesson) ? "bg-primary" : "bg-secondary"}`}
+            />
+          ))}
+        </div>
+        <ol className="divide-y divide-border">
+          {MODULES.map((lesson) => (
+            <li key={lesson.id}>
+              <Link
+                className="progress-lesson"
+                to="/learn/$moduleId"
+                params={{ moduleId: lesson.id }}
+                onClick={() => changeOpen(false)}
+              >
+                {finished.includes(lesson) ? (
+                  <>
+                    <CircleCheck size={19} className="text-ok" aria-hidden />
+                    <span className="sr-only">Complete</span>
+                  </>
+                ) : (
+                  <span className="w-5 font-mono text-sm text-muted-foreground">
+                    {lesson.number}
+                  </span>
+                )}
+                <span className="flex-1">{lesson.title}</span>
+                {lesson.id in quizBest && (
+                  <span className="text-sm text-muted-foreground">
+                    <span className="sr-only">Best quiz score</span> {quizBest[lesson.id]}%
+                  </span>
+                )}
+                <ChevronRight size={16} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ol>
+        {started && (
+          <div className="mt-6 border-t border-border pt-5">
+            {confirm ? (
+              <>
+                <p className="mb-3 text-sm" role="alert">
+                  Clear all completed lessons and quiz scores from this browser?
+                </p>
+                <div className="flex gap-2">
+                  <button className="btn" onClick={() => setConfirm(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    className="btn primary"
+                    onClick={() => {
+                      reset();
+                      setConfirm(false);
+                    }}
+                  >
+                    Clear progress
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-destructive"
+                onClick={() => setConfirm(true)}
+              >
+                <RotateCcw size={16} aria-hidden />
+                Reset progress
+              </button>
+            )}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
 
+export function SiteHeader() {
+  useProgressSync();
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="masthead">
+      <div className="wrap masthead-inner">
+        <Brand />
+        <Navigation />
+        <ProgressPanel />
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-auto md:hidden" aria-label="Open menu">
-              <Menu />
-            </Button>
+            <button className="nav-trigger" aria-label="Open menu">
+              <Menu size={23} />
+            </button>
           </SheetTrigger>
-          <SheetContent side="right">
-            <SheetHeader>
-              <SheetTitle>Nucleus</SheetTitle>
-            </SheetHeader>
-            <nav className="mt-8 flex flex-col gap-1">
-              {NAV.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  className="flex h-11 items-center rounded-md px-3 text-base text-foreground hover:bg-accent"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-8">
-              <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                <span>Course progress</span>
-                <span className="font-mono tabular-nums">{pct}%</span>
-              </div>
-              <Progress value={pct} />
-            </div>
+          <SheetContent aria-describedby={undefined}>
+            <SheetTitle className="mb-6 font-semibold">Nucleus</SheetTitle>
+            <Navigation close={() => setOpen(false)} />
           </SheetContent>
         </Sheet>
       </div>
@@ -107,56 +195,17 @@ export function SiteHeader() {
   );
 }
 
-export function AtomMark({ className }: { className?: string }) {
+export function SiteFooter() {
   return (
-    <svg viewBox="0 0 24 24" className={cn("size-6 text-primary", className)} aria-hidden="true">
-      <circle cx="12" cy="12" r="2.1" fill="currentColor" />
-      <ellipse cx="12" cy="12" rx="9" ry="3.6" fill="none" stroke="currentColor" strokeWidth="1.15" />
-      <ellipse
-        cx="12"
-        cy="12"
-        rx="9"
-        ry="3.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.15"
-        transform="rotate(60 12 12)"
-      />
-      <ellipse
-        cx="12"
-        cy="12"
-        rx="9"
-        ry="3.6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.15"
-        transform="rotate(-60 12 12)"
-      />
-    </svg>
-  );
-}
-
-// Optimization: Memoize static footer component to skip DOM reconciliations across route changes
-export const SiteFooter = memo(function SiteFooter() {
-  const reset = useProgress((s) => s.reset);
-  return (
-    <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        <div>
-          <p className="font-display text-lg">Nucleus</p>
-          <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Figures draw on IPCC lifecycle medians, IAEA reactor descriptions, and Our World in Data
-            mortality estimates. Simplified labs, not a licensed operator course.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={reset}
-          className="h-11 self-start text-sm text-muted-foreground hover:text-foreground"
-        >
-          Reset progress
-        </button>
+    <footer className="footer">
+      <div className="wrap">
+        <Brand />
+        <p>Interactive lessons in nuclear science</p>
+        <Link to="/compare" hash="metric-notes">
+          Data sources
+        </Link>
+        <a href="#top">Back to top ↑</a>
       </div>
     </footer>
   );
-});
+}

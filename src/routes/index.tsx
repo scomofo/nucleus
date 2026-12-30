@@ -1,122 +1,144 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Clock3,
+  FlaskConical,
+  LayoutGrid,
+  List,
+} from "lucide-react";
 import { HeroAtom } from "@/components/hero-atom";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { LessonArt } from "@/components/lesson-art";
 import { MODULES } from "@/lib/curriculum";
-import { moduleComplete, useProgress } from "@/lib/progress";
+import { useCourse } from "@/lib/progress";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  head: () => ({ meta: [{ title: "Nucleus · Nuclear energy, explained" }] }),
+  component: Home,
+});
+
+const minutes = MODULES.reduce((total, lesson) => total + lesson.minutes, 0);
+const labCount = new Set(MODULES.map((m) => m.lab).filter(Boolean)).size;
 
 function Home() {
-  // Optimization: Use granular selectors to only subscribe to necessary state slices from Zustand.
-  const read = useProgress((s) => s.read);
-  const quizBest = useProgress((s) => s.quizBest);
-
-  // Optimization: Pre-compute a Set of completed module IDs when progress state changes.
-  // This avoids running O(M) `read.includes(id)` array scans inside `MODULES.find`
-  // and for every module inside the `MODULES.map` iteration on every render pass.
-  const completedSet = useMemo(() => {
-    const set = new Set<string>();
-    for (const m of MODULES) {
-      if (moduleComplete(m.id, read, quizBest)) {
-        set.add(m.id);
-      }
-    }
-    return set;
-  }, [read, quizBest]);
-
-  const next = useMemo(
-    () => MODULES.find((m) => !completedSet.has(m.id)) ?? MODULES[0]!,
-    [completedSet],
-  );
-
+  const { finished, next, quizBest, started } = useCourse();
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
   return (
-    <main className="flex-1">
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
-        <div className="stagger-in">
-          <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-            A free curriculum
+    <main id="content" className="course-home">
+      <section className="wrap course-intro">
+        <div className="intro-copy">
+          <p className="eyebrow">
+            <span className="slashes" aria-hidden />
+            Interactive course
           </p>
-          <h1 className="mt-4 font-display text-display font-medium tracking-tight">
-            The atom that powers cities.
+          <h1>
+            Nuclear energy,
+            <br />
+            explained<span>.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Eight lessons on nuclear energy — from isotopes to waste isolation — with labs for
-            fission, half-life, and a reactor you can actually steer.
+          <p className="intro-summary">
+            Explore the science behind nuclear power, from the structure of an atom to the workings
+            of a reactor.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link to="/learn/$moduleId" params={{ moduleId: next.id }}>
-                {read.length ? "Continue" : "Begin with the atom"}
-                <ArrowRight />
-              </Link>
-            </Button>
-            <Button variant="secondary" asChild>
-              <Link to="/labs" search={{ lab: "reactor" }}>Open the labs</Link>
-            </Button>
+          <div className="intro-actions">
+            <Link
+              className="btn primary"
+              to="/learn/$moduleId"
+              params={{ moduleId: (next ?? MODULES[0]).id }}
+            >
+              {!next ? "Review course" : started ? "Continue course" : "Start course"}
+              <ArrowRight aria-hidden />
+            </Link>
+            <Link className="btn" to="/labs" search={{ lab: "atom" }}>
+              <FlaskConical aria-hidden />
+              Explore labs
+            </Link>
           </div>
         </div>
         <HeroAtom />
       </section>
-
-      <section className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="mb-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="font-display text-3xl font-medium tracking-tight">The course</h2>
-              <p className="mt-2 max-w-xl text-muted-foreground">
-                Read in order if you are new. Jump if you are not. Quizzes at 75% mark a lesson
-                complete.
-              </p>
-            </div>
-            <Badge variant="outline">~2 hours, all in</Badge>
+      <section className="wrap outline-section" aria-label="Course outline">
+        <div className="outline-heading">
+          <div>
+            <h2>Course outline</h2>
+            <p>
+              {MODULES.length} lessons <span>·</span> {labCount} labs <span>·</span>{" "}
+              {Math.floor(minutes / 60)}h {minutes % 60}m
+            </p>
           </div>
-
-          <ol className="flex flex-col">
-            {MODULES.map((mod, i) => {
-              const done = completedSet.has(mod.id);
-              const score = quizBest[mod.id];
-              return (
-                <li key={mod.id} className="border-t border-border">
-                  <Link
-                    to="/learn/$moduleId"
-                    params={{ moduleId: mod.id }}
-                    className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 sm:grid-cols-[4rem_1fr_auto] sm:gap-6"
-                  >
-                    <span className="font-mono text-sm tabular-nums text-muted-foreground">
-                      {mod.number}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-xl font-medium group-hover:text-primary">
-                          {mod.title}
-                        </span>
-                        {done ? (
-                          <Badge variant="ok" className="gap-1">
-                            <Check className="size-3" />
-                            Done
-                          </Badge>
-                        ) : null}
-                      </span>
-                      <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-                        {mod.dek}
-                      </span>
-                    </span>
-                    <span className="hidden text-right text-xs text-muted-foreground sm:block">
-                      {mod.minutes} min
-                      {typeof score === "number" ? (
-                        <span className="mt-1 block font-mono tabular-nums">{score}%</span>
-                      ) : null}
-                    </span>
-                  </Link>
-                  {i === MODULES.length - 1 ? <div className="border-b border-border" /> : null}
-                </li>
-              );
-            })}
-          </ol>
+          <div className="layout-switch" role="group" aria-label="Lesson layout">
+            <button
+              type="button"
+              aria-label="Grid view"
+              title="Grid view"
+              aria-pressed={layout === "grid"}
+              onClick={() => setLayout("grid")}
+            >
+              <LayoutGrid />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              title="List view"
+              aria-pressed={layout === "list"}
+              onClick={() => setLayout("list")}
+            >
+              <List />
+            </button>
+          </div>
         </div>
+        <ol className="lesson-cards" data-layout={layout}>
+          {MODULES.map((lesson) => {
+            const done = finished.includes(lesson);
+            const score = quizBest[lesson.id];
+            return (
+              <li key={lesson.id}>
+                <Link
+                  className="lesson-card"
+                  to="/learn/$moduleId"
+                  params={{ moduleId: lesson.id }}
+                >
+                  <span className="lesson-number">
+                    <span className="sr-only">Lesson </span>
+                    {lesson.number}
+                  </span>
+                  <div className="lesson-model">
+                    <LessonArt id={lesson.id} />
+                  </div>
+                  <div className="lesson-description">
+                    <h3>{lesson.title}</h3>
+                    {layout === "list" && <p>{lesson.dek}</p>}
+                    <div className="lesson-stats">
+                      <span>
+                        <Clock3 />
+                        {lesson.minutes} min
+                      </span>
+                      {lesson.lab && (
+                        <span>
+                          <FlaskConical />
+                          Lab
+                        </span>
+                      )}
+                      {score !== undefined && <span>Quiz {score}%</span>}
+                    </div>
+                  </div>
+                  <span className={done ? "card-check" : "card-open"}>
+                    {done ? (
+                      <>
+                        <Check aria-hidden />
+                        <span className="sr-only">Complete</span>
+                      </>
+                    ) : (
+                      <ArrowUpRight aria-hidden />
+                    )}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
       </section>
     </main>
   );
