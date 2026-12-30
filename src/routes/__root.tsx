@@ -15,21 +15,15 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Nucleus is a free curriculum on nuclear energy — atoms, fission, reactors, waste, and the energy picture — with labs you can play.",
+          "Learn how nuclear energy works in eight free lessons with quizzes and interactive labs.",
       },
-      { name: "theme-color", content: "#0b0c0e" },
+      { name: "theme-color", content: "#faf9f6" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap",
-      },
     ],
   }),
   component: Root,
@@ -42,10 +36,13 @@ function Root() {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body id="top">
         <PreviewHostBridge />
         <AuthProvider>
           <div className="flex min-h-dvh flex-col bg-background text-foreground">
+            <a href="#content" className="skip-link">
+              Skip to content
+            </a>
             <SiteHeader />
             <Outlet />
             <SiteFooter />
@@ -59,12 +56,15 @@ function Root() {
 
 function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-20">
+    <main
+      id="content"
+      className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-20"
+    >
       <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">404</p>
-      <h1 className="mt-3 font-display text-4xl font-medium">This page is not in the core.</h1>
+      <h1 className="mt-3 font-display text-4xl font-medium">Page not found</h1>
       <p className="mt-3 text-muted-foreground">The lesson or lab you asked for is not here.</p>
-      <Link to="/" className="mt-8 text-sm text-primary hover:underline">
-        Back to the curriculum
+      <Link to="/" className="mt-8 text-sm text-emphasis hover:underline">
+        Back to the course
       </Link>
     </main>
   );

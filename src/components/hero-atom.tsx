@@ -1,77 +1,113 @@
-import { memo } from "react";
+import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-// Optimization: Memoize static SVG illustration component to prevent unnecessary VDOM reconciliations
-// when parent components or layout progress state updates re-render the home view.
-export const HeroAtom = memo(function HeroAtom() {
+// Each orbit has two arcs so the rear half can pass behind the nucleus.
+const orbits = [
+  { radius: 240, depth: 84, tilt: -7, phase: 0.43, period: 33 },
+  { radius: 221, depth: 82, tilt: -48, phase: 0.95, period: 26 },
+  { radius: 209, depth: 85, tilt: 53, phase: 0.56, period: 29 },
+];
+
+function path(radius: number, depth: number, front: boolean) {
+  const direction = front ? 1 : -1;
+  return `M${radius * direction},0a${radius},${depth} 0 0,1 ${-radius * 2 * direction},0`;
+}
+
+export function HeroAtom() {
+  const svg = useRef<SVGSVGElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    function applyPreference() {
+      setPlaying(!motion.matches);
+    }
+    applyPreference();
+    motion.addEventListener("change", applyPreference);
+    return () => motion.removeEventListener("change", applyPreference);
+  }, []);
+
+  useEffect(() => {
+    const model = svg.current;
+    if (!model) return;
+    function update() {
+      if (playing && !document.hidden) model?.unpauseAnimations();
+      else model?.pauseAnimations();
+    }
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, [playing]);
+
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-md" aria-hidden="true">
-      <svg viewBox="0 0 400 400" className="size-full text-primary">
-        <defs>
-          <radialGradient id="heroNucleusGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        <circle cx="200" cy="200" r="188" fill="none" stroke="currentColor" strokeOpacity="0.07" />
-        <circle cx="200" cy="200" r="48" fill="url(#heroNucleusGlow)" />
-
-        <g className="orbit-slow">
-          <ellipse
-            cx="200"
-            cy="200"
-            rx="150"
-            ry="54"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.32"
-            strokeWidth="1.2"
-          />
-          <circle cx="350" cy="200" r="5" fill="currentColor">
-            <animate attributeName="opacity" values="0.6;1;0.6" dur="2.4s" repeatCount="indefinite" />
-          </circle>
+    <figure className="atom-figure">
+      <div className="diagram-paper" aria-hidden />
+      <svg
+        ref={svg}
+        viewBox="-300 -217 600 434"
+        fill="none"
+        role="img"
+        aria-label="Schematic atom with black electrons circling a nucleus of red protons and silver neutrons"
+      >
+        <g className="guides" stroke="currentColor">
+          <circle r="193" strokeDasharray="2 5" />
+          {[-1, 1].map((x) =>
+            [-1, 1].map((y) => (
+              <path
+                key={x + "," + y}
+                transform={`translate(${x * 252} ${y * 178})`}
+                d="M-5 0H5M0 -5V5"
+              />
+            )),
+          )}
         </g>
-
-        <g className="orbit" style={{ transformOrigin: "200px 200px" }}>
-          <ellipse
-            cx="200"
-            cy="200"
-            rx="150"
-            ry="54"
-            fill="none"
+        {orbits.map(({ tilt, radius, depth }) => (
+          <path
+            key={tilt}
+            transform={`rotate(${tilt})`}
+            d={path(radius, depth, false)}
             stroke="currentColor"
-            strokeOpacity="0.48"
-            strokeWidth="1.2"
-            transform="rotate(60 200 200)"
+            strokeWidth="1.25"
+            opacity=".61"
           />
-          <circle cx="200" cy="50" r="5" fill="currentColor" transform="rotate(60 200 200)">
-            <animate attributeName="opacity" values="0.7;1;0.7" dur="1.9s" repeatCount="indefinite" />
-          </circle>
-        </g>
-
-        <g className="orbit-fast" style={{ transformOrigin: "200px 200px" }}>
-          <ellipse
-            cx="200"
-            cy="200"
-            rx="150"
-            ry="54"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.26"
-            strokeWidth="1.2"
-            transform="rotate(-60 200 200)"
-          />
-          <circle cx="200" cy="350" r="4.5" fill="currentColor" transform="rotate(-60 200 200)">
-            <animate attributeName="opacity" values="0.55;1;0.55" dur="1.5s" repeatCount="indefinite" />
-          </circle>
-        </g>
-
-        <circle cx="200" cy="200" r="24" fill="var(--color-foreground)" />
-        <circle cx="192" cy="194" r="7.5" fill="var(--color-primary)" />
-        <circle cx="210" cy="204" r="6.5" fill="var(--color-muted-foreground)" />
-        <circle cx="200" cy="214" r="6" fill="var(--color-primary)" />
-        <circle cx="205" cy="190" r="5" fill="var(--color-muted-foreground)" opacity="0.85" />
+        ))}
+        <image href="/models/core.webp" x="-116" y="-116" width="232" height="232" />
+        {orbits.map(({ tilt, radius, depth, phase, period }) => {
+          const front = path(radius, depth, true);
+          const orbit = front + path(radius, depth, false);
+          return (
+            <g key={tilt} transform={`rotate(${tilt})`}>
+              <path d={front} stroke="currentColor" strokeWidth="1.35" />
+              {[phase, (phase + 0.5) % 1].map((offset) => (
+                <g key={offset}>
+                  <animateMotion
+                    path={orbit}
+                    dur={`${period}s`}
+                    begin={`-${period * offset}s`}
+                    repeatCount="indefinite"
+                  />
+                  <image
+                    href="/models/electron.webp"
+                    x="-12"
+                    y="-12"
+                    width="24"
+                    height="24"
+                    transform={`rotate(${-tilt})`}
+                  />
+                </g>
+              ))}
+            </g>
+          );
+        })}
       </svg>
-    </div>
+      <button
+        className="atom-motion"
+        type="button"
+        onClick={() => setPlaying(!playing)}
+        aria-label={playing ? "Pause electron motion" : "Play electron motion"}
+        title={playing ? "Pause" : "Play"}
+      >
+        {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+      </button>
+    </figure>
   );
-});
+}

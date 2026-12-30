@@ -1,0 +1,352 @@
+.energy-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 2rem;
+}
+
+.energy-heading .page-title {
+  margin-bottom: 0;
+}
+
+.energy-panel {
+  overflow: hidden;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
+
+.energy-chart {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.energy-chart th,
+.energy-chart td {
+  padding: 0.75rem 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.energy-chart th:first-child {
+  padding-left: 0.75rem;
+}
+
+.energy-chart :is(td, th):last-child {
+  padding-right: 0.75rem;
+}
+
+.energy-chart thead th {
+  padding-block: 0.75rem;
+  vertical-align: top;
+}
+
+.energy-chart button {
+  display: flex;
+  align-items: center;
+  align-content: start;
+  justify-content: end;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-radius: 0.375rem;
+  min-height: 2.75rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.energy-chart th:first-child button {
+  justify-content: start;
+}
+
+.energy-chart button svg {
+  color: var(--color-muted-foreground);
+}
+
+.energy-chart [aria-sort] svg,
+.energy-chart button:hover svg {
+  color: var(--color-primary);
+}
+
+.full-measure,
+.energy-chart tbody svg {
+  display: none;
+}
+
+.measure-unit {
+  width: 100%;
+  font: 500 0.6875rem var(--font-mono);
+  text-align: right;
+  color: var(--color-muted-foreground);
+}
+
+.energy-chart tbody th span {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.energy-chart tr {
+  --bar-color: color-mix(in srgb, var(--color-muted-foreground) 80%, var(--color-card));
+}
+
+.energy-chart .source-nuclear {
+  --bar-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-card));
+}
+
+.energy-chart .source-nuclear svg {
+  color: var(--color-primary);
+}
+
+.energy-chart .source-selected {
+  --bar-color: var(--color-foreground);
+}
+
+.measure {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 0.375rem;
+  text-align: right;
+  font: 500 0.8125rem var(--font-mono);
+}
+
+.bar-track {
+  border-radius: 0.1875rem;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  height: 0.5rem;
+  background: var(--color-secondary);
+}
+
+.bar-track > div {
+  height: 100%;
+  min-width: 1px;
+  background: var(--bar-color);
+}
+
+.source-comparison {
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-secondary) 55%, var(--color-card));
+}
+
+.source-comparison label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+
+.source-comparison label span {
+  position: relative;
+}
+
+.source-comparison select {
+  appearance: none;
+  min-height: 2.75rem;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  padding: 0.5rem 2.5rem 0.5rem 0.875rem;
+}
+
+.source-comparison label svg {
+  position: absolute;
+  top: 50%;
+  right: 0.875rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.source-comparison dl {
+  display: grid;
+  margin-top: 1.25rem;
+  gap: 1rem;
+}
+
+.source-comparison dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.source-comparison dt {
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+
+.source-comparison dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  letter-spacing: -0.025em;
+}
+
+.metric-notes {
+  margin-top: 3rem;
+}
+
+.metric-notes h2 {
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+.metric-notes > div {
+  display: grid;
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+
+.metric-notes h3 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  margin-bottom: 0.375rem;
+}
+
+.metric-notes p {
+  color: var(--color-muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.metric-notes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.metric-notes a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 23rem) {
+  .energy-chart button {
+    flex-direction: column;
+    align-content: stretch;
+    justify-content: start;
+    align-items: end;
+  }
+
+  .energy-chart th:first-child button {
+    align-items: start;
+  }
+
+  .energy-chart button svg {
+    order: 1;
+  }
+}
+
+@media (min-width: 38rem) {
+  .energy-chart th,
+  .energy-chart td {
+    padding: 1rem 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .energy-chart th:first-child {
+    width: 22%;
+    padding-left: 1.5rem;
+  }
+
+  .energy-chart :is(th, td):last-child {
+    padding-right: 1.5rem;
+  }
+
+  .energy-chart button {
+    font-size: 0.875rem;
+  }
+
+  .energy-chart tbody svg {
+    display: inline;
+  }
+
+  .measure {
+    font-size: 0.875rem;
+  }
+
+  .source-comparison {
+    padding: 1.5rem;
+  }
+
+  .source-comparison label {
+    font-size: 1.125rem;
+  }
+
+  .source-comparison dl,
+  .metric-notes > div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .source-comparison dl > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .source-comparison dd {
+    text-align: left;
+    font-size: clamp(1.0625rem, 1.75vw, 1.375rem);
+  }
+}
+
+@media (min-width: 52rem) {
+  .short-measure {
+    display: none;
+  }
+
+  .full-measure {
+    display: initial;
+  }
+
+  .energy-chart th:first-child {
+    width: 20%;
+  }
+
+  .energy-chart thead th {
+    padding-block: 1rem;
+  }
+
+  .energy-chart button {
+    justify-content: start;
+    gap: 0.5rem;
+  }
+
+  .measure-unit {
+    font-size: 0.75rem;
+    text-align: left;
+  }
+
+  .measure {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .bar-track {
+    height: 0.75rem;
+  }
+
+  .measure span {
+    min-width: 4ch;
+  }
+
+  .metric-notes > div {
+    gap: 3rem;
+  }
+}

@@ -1,87 +1,181 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { ENERGY_ROWS } from "@/lib/curriculum";
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Atom,
+  ChevronDown,
+  Flame,
+  Mountain,
+  Sun,
+  Waves,
+  Wind,
+  type LucideIcon,
+} from "lucide-react";
+import { ENERGY_ROWS, type EnergyRow } from "@/lib/curriculum";
 
-const TICK = { fill: "var(--color-muted-foreground)", fontSize: 12 };
+const icons: Record<string, LucideIcon> = {
+  nuclear: Atom,
+  wind: Wind,
+  solar: Sun,
+  hydro: Waves,
+  gas: Flame,
+  coal: Mountain,
+};
 
-function ChartTip({
-  active,
-  payload,
-  label,
-  unit,
-}: {
-  active?: boolean;
-  payload?: ReadonlyArray<{ value?: unknown }>;
-  label?: unknown;
-  unit: string;
-}) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-md bg-popover px-3 py-2 text-sm shadow-border-hover">
-      <p className="text-muted-foreground">{String(label ?? "")}</p>
-      <p className="font-mono tabular-nums">
-        {String(payload[0]?.value ?? "")} {unit}
-      </p>
-    </div>
-  );
-}
+const metrics = [
+  {
+    id: "co2",
+    name: "Lifecycle emissions",
+    short: "CO₂eq",
+    unit: "g CO₂eq / kWh",
+    max: Math.max(...ENERGY_ROWS.map((row) => row.co2)),
+  },
+  { id: "capacity", name: "Capacity factor", short: "Capacity", unit: "%", max: 100 },
+  {
+    id: "deaths",
+    name: "Deaths",
+    short: "Deaths",
+    unit: "per TWh",
+    max: Math.max(...ENERGY_ROWS.map((row) => row.deaths)),
+  },
+] as const;
 
-function ChartFrame({
-  title,
-  unit,
-  dataKey,
-}: {
-  title: string;
-  unit: string;
-  dataKey: "co2" | "capacity" | "deaths";
-}) {
-  return (
-    <div className="rounded-xl bg-card p-5 shadow-border">
-      <h3 className="font-display text-lg font-medium">{title}</h3>
-      <p className="mb-4 text-xs text-muted-foreground">{unit}</p>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={ENERGY_ROWS} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="var(--color-border)" vertical={false} />
-            <XAxis dataKey="name" tick={TICK} axisLine={false} tickLine={false} />
-            <YAxis tick={TICK} axisLine={false} tickLine={false} width={40} />
-            <Tooltip
-              cursor={{ fill: "var(--color-accent)" }}
-              content={(p) => (
-                <ChartTip active={p.active} payload={p.payload} label={p.label} unit={unit} />
-              )}
-            />
-            <Bar dataKey={dataKey} fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
+type Metric = (typeof metrics)[number]["id"];
+type Column = Metric | "name";
+type Sort = { key: Column; order: "ascending" | "descending" };
+
+const nuclear = ENERGY_ROWS.find(({ id }) => id === "nuclear")!;
+const others = ENERGY_ROWS.filter((row) => row !== nuclear);
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+
+function difference(metric: Metric, other: EnergyRow) {
+  const gap = nuclear[metric] - other[metric];
+  if (!gap) return "The same";
+  const direction = gap > 0 ? "higher" : "lower";
+  const amount = Math.abs(gap);
+  return metric === "capacity"
+    ? `${number.format(amount)} percentage points ${direction}`
+    : `${number.format((100 * amount) / other[metric])}% ${direction}`;
 }
 
 export function EnergyCharts() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
-  if (!ready) {
-    return <div className="h-64 rounded-xl bg-card shadow-border" aria-hidden="true" />;
+  const [sort, setSort] = useState<Sort>();
+  const [other, setOther] = useState(() => others.find((row) => row.id === "coal") ?? others[0]);
+
+  const rows = [...ENERGY_ROWS];
+  if (sort) {
+    const { key, order } = sort;
+    rows.sort((a, b) => {
+      const delta = key === "name" ? a.name.localeCompare(b.name, "en") : a[key] - b[key];
+      return order === "ascending" ? delta : -delta;
+    });
   }
+
+  function heading(metric?: (typeof metrics)[number]) {
+    const key = metric?.id ?? "name";
+    const name = metric?.name ?? "Source";
+    const order = sort?.key === key ? sort.order : undefined;
+    const Icon = order === "ascending" ? ArrowUp : order === "descending" ? ArrowDown : ArrowUpDown;
+    return (
+      <th key={key} scope="col" aria-sort={order}>
+        <button
+          type="button"
+          aria-label={name}
+          onClick={() =>
+            setSort({ key, order: order === "ascending" ? "descending" : "ascending" })
+          }
+        >
+          <span className="full-measure">{name}</span>
+          <span className="short-measure">{metric?.short ?? name}</span>
+          <Icon size={15} aria-hidden />
+          {metric && (
+            <span className="measure-unit">
+              <span className="full-measure">{metric.unit}</span>
+              <span className="short-measure">{key === "co2" ? "g / kWh" : metric.unit}</span>
+            </span>
+          )}
+        </button>
+      </th>
+    );
+  }
+
   return (
-    <div className="grid gap-6">
-      <ChartFrame title="Lifecycle carbon" unit="g CO₂eq / kWh, IPCC medians" dataKey="co2" />
-      <ChartFrame title="Capacity factor" unit="% of nameplate, typical" dataKey="capacity" />
-      <ChartFrame
-        title="Deaths per terawatt-hour"
-        unit="accidents + air pollution, Our World in Data"
-        dataKey="deaths"
-      />
+    <div className="energy-panel">
+      <table className="energy-chart">
+        <caption className="sr-only">
+          Select a column heading to sort the energy sources. Each column has its own scale.
+          Emissions are in grams of CO₂ equivalent per kilowatt-hour. Capacity factors are
+          percentages. Deaths are per terawatt-hour.
+        </caption>
+        <thead>
+          <tr>
+            {heading()}
+            {metrics.map(heading)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const Icon = icons[row.id];
+            return (
+              <tr
+                key={row.id}
+                className={
+                  row === nuclear ? "source-nuclear" : row === other ? "source-selected" : undefined
+                }
+              >
+                <th scope="row">
+                  <span>
+                    {Icon && <Icon size={20} strokeWidth={1.75} aria-hidden />}
+                    {row.name}
+                  </span>
+                </th>
+                {metrics.map(({ id, max, unit, name }) => (
+                  <td key={id} title={`${row.name} · ${name} · ${row[id]} ${unit}`}>
+                    <div className="measure">
+                      <div className="bar-track" aria-hidden>
+                        <div style={{ width: `${(row[id] / max) * 100}%` }} />
+                      </div>
+                      <span>
+                        {row[id]}
+                        {id === "capacity" && "%"}
+                      </span>
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <div className="source-comparison">
+        <label>
+          Nuclear vs.
+          <span>
+            <select
+              aria-label="Compare nuclear with"
+              value={other.id}
+              onChange={(event) => setOther(others.find((row) => row.id === event.target.value)!)}
+            >
+              {others.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </span>
+        </label>
+        <dl aria-live="polite" aria-atomic="true">
+          {metrics.map(({ id, name }) => (
+            <div key={id}>
+              <dt>{id === "deaths" ? "Deaths per TWh" : name}</dt>
+              <dd>{difference(id, other)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }

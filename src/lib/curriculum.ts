@@ -40,33 +40,35 @@ export const MODULES: CourseModule[] = [
     id: "atom",
     number: "01",
     title: "The atom",
-    dek: "Mass hides in a marble-sized nucleus. Chemistry lives in the empty space around it.",
+    dek: "Identify an element, count its neutrons and see why splitting a nucleus can release energy.",
     minutes: 12,
     lab: "atom",
     sections: [
       {
-        heading: "A century-old picture",
+        heading: "Inside an atom",
         body: [
-          "The idea that matter is made of atoms is about 2,400 years old. The structure of the atom — a tiny, dense nucleus circled by electrons — is barely a century old, and it is the entire reason nuclear energy exists.",
-          "An atom is almost empty space. If the nucleus were a marble, the nearest electron would sit roughly a football field away. Nearly all of the mass lives in that marble: protons (positive charge) and neutrons (no charge), held by the strong nuclear force.",
+          "Nearly all of an atom’s mass lies in its nucleus, a tiny region at the center. A nucleus contains positively charged protons and usually some neutrons, which carry no electric charge. A proton or neutron has about 1,800 times the mass of an electron.",
+          "Negatively charged electrons occupy a much larger region around the nucleus. We call it an electron cloud because we can describe where we are likely to find an electron, but we cannot draw a fixed path for it. The rings in an atom diagram help us count electrons in energy levels.",
+          "Electrons determine how atoms form chemical bonds. A chemical reaction, such as burning a fuel, rearranges those bonds. A nuclear reaction changes the nucleus itself.",
         ],
       },
       {
-        heading: "Protons name the element",
+        heading: "Elements and isotopes",
         body: [
-          "The number of protons is the element. One proton is hydrogen, six is carbon, twenty-six is iron, ninety-two is uranium. Neutrons are ballast. Carbon-12 has six neutrons; carbon-14 has eight. Same chemistry, different nucleus — that is an isotope.",
-          "Write an isotope as the element plus the mass number A (protons + neutrons). Uranium-235 is 92 protons and 143 neutrons. Uranium-238 has three extra neutrons. Those three neutrons are the difference between the isotope that most power reactors actually fission and the one that mostly just sits there.",
+          "Count the protons in a nucleus to identify the element. This count is the atomic number, written Z. Every carbon nucleus has six protons. Every uranium nucleus has 92.",
+          "Atoms of the same element with different numbers of neutrons are called isotopes. Neutrons help bind the nucleus together, and the ratio of protons to neutrons affects its stability. Carbon-12, with six neutrons, is stable. Carbon-14, with eight, decays over time.",
+          "The number after the element name is the mass number, A. It counts the protons and neutrons together. Subtract 92 from 235 to find the 143 neutrons in uranium-235. Uranium-238 has 146 neutrons. Try changing the neutron count in the lab while keeping the proton count fixed.",
         ],
       },
       {
-        heading: "Binding energy is the fuel",
+        heading: "Why splitting a nucleus can release energy",
         body: [
-          "The strong force glues nucleons together, but protons also repel electrically. In small nuclei the glue wins easily. In large nuclei such as uranium, the balance is precarious. That precariousness is the resource.",
-          "When nucleons bind, a tiny bit of mass converts to energy (E = mc²). Iron-56 sits near the peak of binding energy per nucleon — the most tightly bound common nucleus. Splitting nuclei heavier than iron, or fusing nuclei lighter than iron, releases stored energy. The sun fuses. Power reactors split.",
+          "The strong nuclear force attracts protons and neutrons at very short distances. To separate a nucleus into all of its individual particles, we would have to supply energy. That amount is its binding energy.",
+          "When a uranium nucleus splits, the smaller nuclei that form are more tightly bound on average per particle. Together, the products have slightly less mass than the starting particles. The difference appears as energy, mostly in the motion of the fragments. Einstein’s equation E = mc² relates this change in mass to the energy released.",
         ],
         callout: {
-          title: "Scale",
-          body: "The mass defect in one fissioning U-235 nucleus is about 0.1% of its mass. That sliver becomes ~200 MeV of kinetic energy and radiation — enough, per kilogram, to rival thousands of tonnes of coal.",
+          title: "Two routes to tighter binding",
+          body: "Nuclei near iron and nickel have some of the highest binding energies per particle. Splitting very heavy nuclei can release energy, as can joining very light ones. The first process is fission. The second, fusion, powers the Sun.",
         },
       },
     ],
@@ -125,55 +127,58 @@ export const MODULES: CourseModule[] = [
     id: "radioactivity",
     number: "02",
     title: "Radioactivity",
-    dek: "Unstable nuclei rearrange. Half-life measures the pace, not the danger by itself.",
+    dek: "Use half-life to predict how many radioactive nuclei remain in a sample.",
     minutes: 14,
     lab: "halflife",
     sections: [
       {
-        heading: "Decay is a nuclear rearrangement",
+        heading: "What a nucleus can emit",
         body: [
-          "Some nuclei are unstable. They shed particles or photons until they reach a more stable configuration. That process is radioactive decay, and it is a property of the nucleus — heat, pressure, and chemistry barely touch it.",
-          "Three common forms matter for radiation protection. Alpha: a helium nucleus (two protons, two neutrons) ejected. Heavy and slow; stopped by paper or skin, dangerous if inhaled or swallowed. Beta: a neutron becomes a proton (or vice versa) and ejects an electron or positron; plastic or thin metal stops it. Gamma: a high-energy photon, highly penetrating; lead or thick concrete for shielding.",
+          "An unstable nucleus can change spontaneously, releasing energy as particles or electromagnetic waves. This process is radioactive decay. The resulting nucleus may be stable, or it may decay again.",
+          "An alpha particle consists of two protons and two neutrons. A sheet of paper stops it. If you inhale material that emits alpha particles, those particles can deposit much of their energy in a small area of lung tissue.",
+          "In one form of beta decay, a neutron becomes a proton and the nucleus emits an electron and an antineutrino. The electron, called a beta particle, can travel farther through matter than an alpha particle. Gamma rays are high-energy photons that can pass through much thicker material. Dense shielding can reduce the intensity of a gamma beam.",
         ],
       },
       {
-        heading: "Half-life is a clock, not a verdict",
+        heading: "What a half-life tells us",
         body: [
-          "Half-life is the time for half of a sample to decay. Iodine-131: eight days. Cesium-137: thirty years. Uranium-238: 4.5 billion years. A short half-life means intense activity now. A long one means the substance is barely radioactive — but it lasts.",
-          "That tradeoff is why used reactor fuel is ferociously hot in the first years (short-lived fission products) and then, after a few centuries, is dominated by longer-lived actinides. Intensity and duration move in opposite directions.",
+          "We cannot predict exactly when an individual nucleus will decay. For a large collection of identical radioactive nuclei, we can predict the fraction likely to remain. The half-life is the time it takes for half of the original nuclei to decay, on average.",
+          "Iodine-131 has a half-life of about eight days. Start with a million iodine-131 nuclei. After eight days, about 500,000 remain. After another eight days, about 250,000 remain. Two half-lives leave one quarter of the original nuclei.",
+          "Compare two samples that start with equal numbers of radioactive nuclei. The isotope with the shorter half-life has more decays per second at first. The isotope with the longer half-life can remain a source of exposure for many years. Both the amount of material and the radiation it emits matter when assessing exposure.",
         ],
         callout: {
-          title: "Units, briefly",
-          body: "Activity is becquerels (decays per second). Dose — what a body absorbs, weighted by radiation type — is sieverts. Average natural background is about 3 mSv/year. A transatlantic flight is tens of microsieverts. A banana is not a serious source, but potassium-40 in food is a useful reminder that we live in a radioactive world.",
+          title: "Activity and dose",
+          body: "One becquerel (Bq) means one decay per second. The absorbed dose measures energy deposited per kilogram of material, in grays (Gy). Equivalent dose, in sieverts (Sv), also accounts for how different types of radiation affect tissue.",
         },
       },
       {
-        heading: "Natural and made",
+        heading: "Where exposure happens",
         body: [
-          "Radon from uranium in rock is the largest typical dose for many people. Carbon-14, made by cosmic rays, dates organic matter. Potassium-40 is in every cell. Reactors and weapons tests added fission products to the inventory; medicine uses short-lived isotopes on purpose because they vanish quickly after the scan or therapy.",
-          "Shielding, distance, and time are the three practical controls. Alpha on the skin is a non-event; the same alpha in a lung is not. Context is the whole subject.",
+          "Radon is a radioactive gas that occurs naturally in soil and rock. It can collect in buildings. When people breathe in radon and its decay products, radiation can reach lung tissue. Long-term exposure increases the risk of lung cancer.",
+          "Doctors also use radioactive isotopes in medical imaging. They choose an isotope whose radiation a detector can measure and whose half-life suits the examination.",
+          "To estimate a person’s dose, we need to know where the source is, how long the exposure lasts and what material lies between the source and the person. Distance and shielding help reduce external exposure. Preventing inhalation or ingestion addresses a different route into the body.",
         ],
       },
     ],
     quiz: [
       {
         id: "r1",
-        prompt: "Which radiation is stopped by a sheet of paper but is hazardous if inhaled?",
+        prompt: "Which radiation is stopped by a sheet of paper but can harm lung tissue if you inhale its source?",
         choices: ["Gamma", "Neutron", "Alpha", "X-ray"],
         answer: 2,
-        why: "Alpha particles are helium nuclei — massive, slow, and easily stopped, which also means they dump their energy in a small volume of tissue if they get inside the body.",
+        why: "Alpha particles travel only a short distance. Inside the body, they can deposit their energy in a small volume of tissue.",
       },
       {
         id: "r2",
-        prompt: "A short half-life usually means:",
+        prompt: "For two samples with equal numbers of radioactive nuclei, what does a shorter half-life mean?",
         choices: [
           "The material is harmless",
-          "High activity now, gone sooner",
+          "Higher initial activity, with fewer original nuclei remaining later",
           "It cannot be shielded",
           "It must be an actinide",
         ],
         answer: 1,
-        why: "Decay rate and longevity trade off. I-131 is intense and brief; U-238 is weak and geological.",
+        why: "More of the original nuclei decay each second at first. The number of those nuclei then falls more quickly. The decay products may still be radioactive.",
       },
       {
         id: "r3",
@@ -200,26 +205,28 @@ export const MODULES: CourseModule[] = [
     id: "fission",
     number: "03",
     title: "Fission",
-    dek: "A slow neutron, an unstable drop, two fragments, a few extra neutrons, and heat.",
+    dek: "Follow a neutron into uranium-235 and see how the resulting fragments heat the fuel.",
     minutes: 12,
     lab: "fission",
     sections: [
       {
-        heading: "The drop that splits",
+        heading: "From one nucleus to two",
         body: [
-          "In 1938 Hahn, Meitner, and Strassmann showed that uranium can split. A slow neutron is absorbed by uranium-235. The nucleus becomes uranium-236 for an instant, oscillates like a liquid drop, and divides into two lighter nuclei — fission fragments — plus two or three free neutrons and a flash of energy.",
-          "Typical fragment pairs are uneven: something near krypton and something near barium, not two equal halves. The fragments are born neutron-rich and highly radioactive. That is why used fuel is hot. For the first centuries, the fragments — not leftover uranium — dominate the radiation.",
+          "In late 1938, Otto Hahn and Fritz Strassmann identified barium among the products of exposing uranium to neutrons. Barium is much lighter than uranium. Lise Meitner and Otto Frisch explained the result in early 1939 by showing how the uranium nucleus could split and release energy. They called this process nuclear fission.",
+          "In a thermal reactor, a slow neutron can enter a uranium-235 nucleus. The resulting uranium-236 nucleus has extra energy. It can stretch and split into two smaller nuclei, called fission fragments. The event typically releases two or three neutrons as well.",
+          "The fragments usually have unequal masses and more neutrons than stable nuclei of the same elements. Many decay rapidly. Their decays account for much of the intense radiation from newly discharged fuel. These decays continue to produce heat after the reactor shuts down.",
         ],
       },
       {
-        heading: "Where 200 MeV comes from",
+        heading: "How motion becomes heat",
         body: [
-          "The fragments are more tightly bound than the original uranium. About 0.1% of the uranium atom’s mass appears as kinetic energy of the fragments (which slam into the fuel and become heat) plus neutrons and gamma rays. One kilogram of U-235 fully fissioned yields roughly as much energy as 2,700 tonnes of coal.",
-          "Only a few isotopes fission readily with slow (thermal) neutrons: U-235, plutonium-239, uranium-233. Natural uranium is 99.3% U-238, which mostly does not fission with slow neutrons, and 0.7% U-235. Most power reactors therefore use fuel enriched to about 3–5% U-235.",
+          "The two fragments are positively charged, so they repel each other and move apart rapidly. They transfer energy to nearby atoms as they slow down inside the fuel. The kinetic energy of the fragments supplies most of the heat in an operating reactor.",
+          "A typical fission of uranium-235 releases about 200 million electron volts (200 MeV) in total. That is a tiny amount for a single event. A reactor produces useful heat because enormous numbers of nuclei split each second.",
+          "About 99.3% of natural uranium is uranium-238 (U-238), and roughly 0.7% is uranium-235 (U-235). Slow neutrons readily cause fission in uranium-235. When uranium-238 absorbs a slow neutron, it usually forms uranium-239 without splitting. Many reactors use enriched uranium, which contains a larger share of uranium-235.",
         ],
         callout: {
-          title: "Prompt vs delayed",
-          body: "Almost all fission neutrons appear instantly. A small fraction — under 1% — are delayed, emitted seconds later by certain fragments. Reactors are steered with those delayed neutrons. Weapons are a different geometry, enrichment, and timescale.",
+          title: "Two groups of neutrons",
+          body: "Most neutrons released in fission appear almost immediately. These are prompt neutrons. A small fraction come later from the decay of some fission products. These delayed neutrons help determine how quickly reactor power changes.",
         },
       },
     ],
@@ -273,27 +280,29 @@ export const MODULES: CourseModule[] = [
     id: "chain",
     number: "04",
     title: "Chain reactions",
-    dek: "k = 1 is a steady reactor. Geometry, delayed neutrons, and control rods keep it there.",
+    dek: "Track generations of neutrons and see how a reactor keeps power steady.",
     minutes: 14,
     lab: "reactor",
     sections: [
       {
-        heading: "The multiplication factor",
+        heading: "Counting generations of neutrons",
         body: [
-          "The extra neutrons from one fission can split other U-235 nuclei. If each fission causes, on average, exactly one more fission, the chain is self-sustaining: critical. The multiplication factor k equals 1.",
-          "If k is less than 1, the chain dies (subcritical). If k is greater than 1, power rises (supercritical). A nuclear explosion is a prompt-supercritical chain in a carefully assembled mass, running away in microseconds. A reactor is designed so that operators and automatic systems steer using delayed neutrons, on a timescale of seconds to minutes.",
+          "A typical uranium-235 fission releases several neutrons. Some escape the core or enter nuclei without causing fission. Others cause new fissions, which release the next generation of neutrons. This sequence is a chain reaction.",
+          "The multiplication factor k compares the number of neutrons in one generation with the number in the previous generation, on average. If 100 neutrons give rise to 100 more, k equals 1. The chain sustains itself. Physicists call this condition critical. A reactor can be critical at low or high power.",
+          "When k is below 1, each generation is smaller and the chain fades. When k is above 1, the chain grows. How quickly the power changes also depends on when the next neutrons arrive.",
         ],
       },
       {
-        heading: "Rods, moderators, feedback",
+        heading: "How a reactor controls power",
         body: [
-          "Control rods of boron, cadmium, or hafnium absorb neutrons. Insert them, k drops. Withdraw them, k rises. A scram drives the rods in at once.",
-          "Moderators — water, heavy water, graphite — slow neutrons. Slow neutrons are much more likely to fission U-235. In light-water reactors the water both moderates and cools.",
-          "Reactivity also depends on temperature. As fuel heats, uranium nuclei jiggle (the Doppler effect) and capture more neutrons without fissioning — a negative feedback that helps stabilize power. Water density drops as it heats, which in a well-designed light-water reactor also reduces moderation. Chernobyl’s RBMK could do the opposite at low power: that is a design story, not a law of fission.",
+          "Some fission products release delayed neutrons seconds or even minutes after a split. In normal operation near k = 1, this small fraction can stretch changes in power over seconds or longer. That gives control systems time to respond.",
+          "Control rods contain materials that absorb neutrons. Inserting the rods leaves fewer neutrons available to cause fission, lowering k. A scram is a rapid shutdown that quickly inserts the rods.",
+          "A moderator slows neutrons through collisions. Slower neutrons are more likely to cause fission in uranium-235. In a light-water reactor, ordinary water acts as both the moderator and the coolant that carries heat away.",
+          "Reactivity describes how far the neutron balance is from critical. As uranium fuel heats up, its nuclei move faster. This widens the range of neutron energies at which uranium-238 readily absorbs neutrons without splitting. The effect reduces reactivity and helps limit a rise in power. It is called Doppler feedback.",
         ],
         callout: {
-          title: "Critical mass is not one number",
-          body: "It depends on geometry, density, a surrounding reflector, and enrichment. A sphere of pure U-235 is tens of kilograms. Reactor fuel at 4% enrichment, sitting in water, is a different machine entirely.",
+          title: "A delayed response",
+          body: "In the reactor lab, move the control rods slightly and watch k and power. The neutron balance changes first. Fuel temperature takes longer to respond, and the warmer or cooler fuel then affects that balance.",
         },
       },
     ],
@@ -312,7 +321,7 @@ export const MODULES: CourseModule[] = [
       },
       {
         id: "c2",
-        prompt: "What makes a power reactor controllable, unlike a bomb?",
+        prompt: "What gives control systems time to respond to small changes in reactor power near criticality?",
         choices: [
           "Reactors use no uranium",
           "Delayed neutrons stretch the timescale to seconds",
@@ -320,7 +329,7 @@ export const MODULES: CourseModule[] = [
           "The turbine absorbs the chain reaction",
         ],
         answer: 1,
-        why: "A small delayed-neutron fraction lets k sit just above 1 without a prompt burst. Weapons are prompt-supercritical on a microsecond scale.",
+        why: "Some fission products release neutrons after a delay. Near criticality, those neutrons can stretch the response time of the chain reaction to seconds or longer.",
       },
       {
         id: "c3",
@@ -344,7 +353,7 @@ export const MODULES: CourseModule[] = [
           "Stop all gamma emission",
         ],
         answer: 1,
-        why: "Hotter nuclei capture more neutrons in broadened resonances — a built-in negative feedback.",
+        why: "As the fuel heats up, uranium-238 can absorb neutrons across a wider range of energies. This reduces the number available for fission.",
       },
     ],
   },
@@ -352,33 +361,35 @@ export const MODULES: CourseModule[] = [
     id: "reactor",
     number: "05",
     title: "Inside a reactor",
-    dek: "Nuclear heat, then the same steam-and-turbine ending as any thermal plant.",
+    dek: "Trace the path from hot fuel to spinning turbines and electricity on the grid.",
     minutes: 16,
     lab: "reactor",
     sections: [
       {
-        heading: "The core",
+        heading: "Fuel, cladding and coolant",
         body: [
-          "A power reactor turns nuclear heat into electricity, almost always via steam and a turbine — the same thermodynamic ending as a coal plant. The difference is the heat source.",
-          "Fuel is ceramic uranium dioxide pellets stacked in zirconium-alloy tubes (cladding), bundled into assemblies. Water in a light-water reactor flows past the tubes and removes heat. A gigawatt-electric core holds on the order of 100 tonnes of fuel and runs 12–24 months between refueling.",
+          "Most nuclear power plants use heat to make steam. The steam turns a turbine, which drives an electrical generator. The process begins in the reactor core, where fission heats the fuel.",
+          "In a typical light-water reactor, the fuel takes the form of small ceramic pellets of uranium dioxide (UO₂). A sealed tube, usually made of a zirconium alloy, holds a stack of pellets. This tube is the cladding. It keeps the fuel and most radioactive fission products separate from the surrounding water.",
+          "Together, the pellets and their tube form a fuel rod. Groups of rods form assemblies. Water flows between the rods, collects heat through the cladding and carries it out of the core.",
         ],
       },
       {
-        heading: "The pressurized water reactor",
+        heading: "Two water loops",
         body: [
-          "The PWR is the world’s most common power reactor. A primary loop holds water at about 155 bar and 300 °C so it does not boil. That water carries heat to steam generators, where a secondary loop boils. Steam spins a turbine, condenses, and returns.",
-          "Two loops exist so the turbine steam is not the water that touched the core. Primary water picks up some radioactivity (activated corrosion products, traces of fission products). Secondary steam does not.",
+          "The pressurized water reactor (PWR) is the most common type of power reactor. Its primary loop circulates water through the core. The water can reach about 300 °C and still stay liquid because the system holds it under high pressure. A component called the pressurizer helps maintain that pressure.",
+          "The hot primary water flows through tubes in a steam generator. Heat passes through the tube walls and boils water in a separate, lower-pressure loop. This arrangement keeps the turbine steam separate from the primary coolant, which can become radioactive.",
+          "After the steam turns the turbine, a condenser cools it back into liquid water. Pumps return that water to the steam generator. A separate cooling system carries away the heat that the plant could not convert into electricity.",
         ],
       },
       {
-        heading: "The rest of the island",
+        heading: "Keeping radioactive material contained",
         body: [
-          "A pressurizer holds primary pressure steady. Pumps move coolant. Emergency core cooling, containment spray, and hydrogen recombiners wait for accidents. A thick concrete-and-steel containment building surrounds the nuclear island. Used assemblies cool in a spent-fuel pool next to the reactor, then often move to dry casks on site.",
-          "U.S. nuclear plants run with capacity factors around 90–93 percent — they produce almost all of the time. That firm output is a large part of their value on a grid with wind and solar.",
+          "Several barriers help confine radioactive material. The ceramic fuel and its cladding hold much of it inside each rod. The reactor vessel and connected piping contain the primary coolant. A surrounding containment structure limits releases if that system develops a leak.",
+          "Operators monitor temperature, pressure and water levels to check whether heat is leaving the core as intended. Backup cooling systems can take over if the normal path for removing heat becomes unavailable.",
         ],
         callout: {
-          title: "Decay heat",
-          body: "After the chain reaction stops, fission fragments keep decaying. A shutdown core still needs cooling. Loss of that cooling is the central accident sequence in light-water reactors — Three Mile Island and Fukushima were decay-heat stories, not runaway bombs.",
+          title: "Why cooling continues after shutdown",
+          body: "During shutdown, control rods absorb enough neutrons to stop the self-sustaining chain reaction. Radioactive fission products continue to decay and release heat. This decay heat decreases over time, but without cooling it can still damage the fuel.",
         },
       },
     ],
@@ -393,7 +404,7 @@ export const MODULES: CourseModule[] = [
           "To moderate neutrons in the turbine hall",
         ],
         answer: 1,
-        why: "The primary loop is slightly radioactive. Steam generators isolate it from the turbine.",
+        why: "Primary coolant can become radioactive. The walls of the steam generator tubes let heat pass between the water loops while keeping the two fluids apart.",
       },
       {
         id: "p2",
@@ -432,30 +443,31 @@ export const MODULES: CourseModule[] = [
     id: "families",
     number: "06",
     title: "Reactor families",
-    dek: "Same physics, different coolants, moderators, and safety stories.",
+    dek: "Compare how reactors slow neutrons, move heat and produce steam.",
     minutes: 14,
     lab: null,
     sections: [
       {
-        heading: "Light water, two dialects",
+        heading: "Where the water boils",
         body: [
-          "PWRs keep primary water liquid under pressure and boil a secondary loop. France, the United States, China, and Korea run large PWR fleets.",
-          "BWRs (boiling water reactors) let water boil in the core; steam goes to the turbine. The plant is simpler — one loop — but the turbine sits in a radiation-controlled area. Fukushima Daiichi’s units were BWRs of an older mark; the accident was about lost power and decay heat, not a unique BWR explosion physics.",
+          "Two common reactor designs use ordinary water, also called light water. In a pressurized water reactor (PWR), the water flowing through the core stays liquid. It transfers heat to a separate water loop to make steam.",
+          "In a boiling water reactor (BWR), some water boils inside the core. Equipment above the core removes droplets from the steam before it flows directly to the turbine. The design eliminates the separate steam generator, but the turbine system needs precautions because its steam comes from the reactor.",
         ],
       },
       {
-        heading: "Other operating ideas",
+        heading: "Different ways to manage neutrons",
         body: [
-          "CANDU reactors (Canada) use heavy water as moderator and can burn natural, unenriched uranium, refueling while online.",
-          "Graphite-moderated designs split into very different machines. The RBMK (Chernobyl) combined graphite moderation with water cooling and a dangerous positive void coefficient at low power, and it lacked a Western-style containment. High-temperature gas reactors use helium and ceramic fuel — a different safety story.",
-          "Fast reactors skip the moderator. Fast neutrons can breed plutonium from abundant U-238, stretching uranium resources. Sodium coolant is common. A handful have operated; cheap uranium and engineering difficulty have limited commercial success.",
+          "A moderator slows neutrons, while a coolant removes heat. These jobs can fall to different materials. Some gas-cooled reactors use graphite as the moderator and helium as the coolant.",
+          "Canadian CANDU reactors use heavy water as a moderator. Its hydrogen atoms contain a neutron as well as a proton. Heavy water absorbs fewer neutrons than ordinary water, leaving enough available to sustain fission with natural uranium fuel.",
+          "Fast reactors omit the moderator to keep neutrons at high energies. Many use liquid sodium to carry heat away while slowing neutrons very little. Some designs can produce more new fuel than they consume, a process called breeding. Uranium-238 can absorb a neutron and eventually become plutonium-239 (Pu-239), which can itself undergo fission.",
         ],
       },
       {
-        heading: "Small modular, and fusion",
+        heading: "Smaller reactors and a different energy source",
         body: [
-          "SMRs are factory-built units, typically under 300 MWe. The pitch: less capital at risk, more possible sites, more passive safety. The open question is whether mass production actually appears. A few designs are licensed, under construction, or recently connected.",
-          "Fusion combines light nuclei (usually deuterium and tritium) into helium. Fuel is abundant; there is no long-lived actinide waste in the fission sense; there is no chain-reaction meltdown. It is not a power source today. ITER and private tokamaks and stellarators are experiments. The physics works in the sun and in weapons; a net-electric, reliable plant is the remaining mountain.",
+          "A small modular reactor (SMR) is generally designed to produce up to 300 megawatts of electricity per module. The idea is to build major components in a factory and assemble them on site. Some designs use light water, while others use different coolants. Whether repeated production lowers costs depends on the design and the number of units built.",
+          "Fusion releases energy by combining light nuclei. A leading design for a fusion plant uses two isotopes of hydrogen, deuterium and tritium. Deuterium occurs naturally in water. Tritium is radioactive and scarce, so a future plant using this fuel would need a reliable way to produce more of it.",
+          "Researchers have demonstrated fusion reactions. Commercial power plants that deliver net electricity from fusion have yet to enter service. Challenges include sustaining the reaction, maintaining materials exposed to energetic neutrons and producing enough electricity to run the plant with power left over for the grid.",
         ],
       },
     ],
@@ -482,7 +494,7 @@ export const MODULES: CourseModule[] = [
           "Being fusion devices",
         ],
         answer: 1,
-        why: "Heavy water is a better moderator than light water, so CANDU can run on unenriched uranium.",
+        why: "Heavy water absorbs fewer neutrons than ordinary water. That leaves enough neutrons to sustain the chain reaction in natural uranium.",
       },
       {
         id: "y3",
@@ -494,7 +506,7 @@ export const MODULES: CourseModule[] = [
           "Avoid all coolant",
         ],
         answer: 0,
-        why: "Fast spectra enable breeding plutonium from U-238. They usually need a different coolant, often sodium.",
+        why: "Fast neutrons allow some reactors to produce more new fissile fuel than they consume. Sodium can carry away heat while slowing neutrons very little.",
       },
       {
         id: "y4",
@@ -514,47 +526,49 @@ export const MODULES: CourseModule[] = [
     id: "waste",
     number: "07",
     title: "Fuel, waste, safety",
-    dek: "A small volume of hard material, a long isolation problem, and three famous accidents.",
+    dek: "Follow fuel after it leaves the reactor and learn what past accidents taught engineers.",
     minutes: 18,
     lab: "halflife",
     sections: [
       {
-        heading: "The fuel cycle",
+        heading: "From uranium ore to spent fuel",
         body: [
-          "Uranium is mined (Kazakhstan, Canada, and Australia lead), milled to yellowcake (U₃O₈), converted, and — for light-water reactors — enriched from 0.7% to about 3–5% U-235 in centrifuges. Fabricators press UO₂ pellets and load rods. After three to five years in the core, assemblies cool in a spent-fuel pool, then typically move to dry casks on site.",
+          "Processing uranium ore produces a concentrate known as yellowcake. For most light-water reactors, further processing increases the proportion of uranium-235. Fuel manufacturers turn the enriched uranium into ceramic pellets and seal them inside fuel rods.",
+          "Over several years in the core, the fuel composition changes. Fission consumes some of the fuel and creates products that absorb neutrons. Operators periodically replace a portion of the fuel assemblies. The removed assemblies are called spent fuel.",
         ],
       },
       {
-        heading: "Waste is a time problem more than a volume problem",
+        heading: "Storage and disposal",
         body: [
-          "Spent fuel is radioactive and thermally hot. After about five years in water, dry casks of steel and concrete hold it passively for decades. The volume is small compared with ash and spoil from fossil fuels. The hard problem is isolation for a long time.",
-          "After roughly 300 years, fission-product heat and gamma drop dramatically. Remaining hazard is mostly actinides (plutonium, americium) with millennial half-lives. Deep geologic repositories are the consensus engineering answer; Onkalo in Finland is the furthest along. Some countries reprocess (France) to recover uranium and plutonium and vitrify fission products.",
+          "Freshly removed fuel gives off intense radiation and decay heat. A pool of water shields workers from radiation and carries away heat. After several years, the assemblies may be cool enough to transfer to a dry cask. These containers use metal and often concrete to shield the fuel. Natural air circulation removes heat without pumps, allowing monitored storage for decades.",
+          "After a few centuries, most of the original cesium-137 and strontium-90 in spent fuel has decayed. Actinides such as plutonium and americium then account for much of the potential harm if spent fuel enters the body. Some fission products also persist for very long periods.",
+          "For permanent disposal, a deep geological repository combines waste containers, engineered barriers and stable rock to limit the movement of radioactive material. Some countries recover usable material from spent fuel. The radioactive waste that remains still needs long-term isolation.",
         ],
         callout: {
           title: "Defense in depth",
-          body: "Pellets, cladding, the vessel, and containment are independent barriers. Modern designs add passive cooling that works without pumps or operators for hours to days. Safety is layered, not a single heroic system.",
+          body: "Plants use several layers of protection. For example, a shutdown system can stop the chain reaction, independent cooling systems can remove the remaining heat, and containment can limit a release if fuel suffers damage.",
         },
       },
       {
-        heading: "Three accidents, three lessons",
+        heading: "What happened in three major accidents",
         body: [
-          "Three Mile Island (1979): a partial core melt in a PWR, tiny off-site dose, no detectable public health effect. Instrumentation and regulation changed.",
-          "Chernobyl (1986): an RBMK graphite reactor, unstable at low power, no containment comparable to a Western PWR, a test gone wrong. Large release, on the order of thirty acute deaths, thousands of thyroid cancers (mostly treatable) in the region, and a large exclusion zone. That sequence is not available in a contained light-water reactor.",
-          "Fukushima Daiichi (2011): an earthquake and tsunami beyond design basis knocked out AC power and backup for BWRs. Three cores melted. Off-site radiological health impact is small next to the tsunami deaths and the harm of evacuation itself. Seawalls, filter vents, and portable backup power became the retrofit lesson.",
+          "At Three Mile Island (TMI) in the United States in 1979, a valve stuck open and coolant escaped. Operators had difficulty interpreting the instruments. Cooling remained inadequate after shutdown and part of the core melted. The accident led to changes in operator training and control room design.",
+          "At Chernobyl in 1986, an RBMK reactor was operating under unstable conditions during a test. As steam bubbles formed in the coolant, reactivity increased. Reactor design flaws and operating decisions contributed to a rapid power surge that destroyed the reactor. The plant lacked a full containment structure comparable to that of a typical PWR. A fire helped spread radioactive material over a wide area.",
+          "At Fukushima Daiichi in Japan in 2011, the operating reactors shut down after an earthquake. The tsunami flooded backup power equipment. With cooling impaired, decay heat caused severe damage and fuel melted in three reactors. The accident highlighted the need to protect multiple sources of power and cooling from the same hazard.",
         ],
       },
       {
-        heading: "Risk, fear, and dual use",
+        heading: "Assessing risks over time",
         body: [
-          "Per unit of electricity, nuclear sits among the safest sources once accidents and occupational risk are counted. That statistic sits beside genuine fear, genuine waste longevity, and genuine disaster-evacuation costs. A serious curriculum holds all three at once.",
-          "The same physics can make weapons. Civilian programs under IAEA safeguards, controls on enrichment and reprocessing, and the Non-Proliferation Treaty exist because of that dual use. A light-water reactor running on low-enriched fuel is a poor, slow path to a bomb compared with dedicated facilities — but knowledge and some infrastructure overlap.",
+          "A plant’s safety assessment considers how often equipment might fail, what the consequences could be and which systems would still work. The three accidents illustrate why designers consider combinations of failures as well as individual faults.",
+          "Communities also face decisions about evacuation, the disruption of medical care, cleanup and the use of land after an accident. These effects are difficult to capture in a single measure such as deaths per unit of electricity.",
         ],
       },
     ],
     quiz: [
       {
         id: "w1",
-        prompt: "After a few centuries, the remaining long-term hazard in spent fuel is dominated by:",
+        prompt: "After a few centuries, which materials typically dominate the hazard if spent fuel is ingested?",
         choices: [
           "Iodine-131",
           "Tritium in the cladding",
@@ -562,7 +576,7 @@ export const MODULES: CourseModule[] = [
           "Steam from residual water",
         ],
         answer: 2,
-        why: "Short-lived fission products fade. Long-lived actinides set the millennial isolation requirement.",
+        why: "As many fission products decay away, long-lived actinides account for much of the potential dose from ingestion. Actual exposure depends on whether material reaches people.",
       },
       {
         id: "w2",
@@ -586,7 +600,7 @@ export const MODULES: CourseModule[] = [
           "Enrichment to weapons grade in the core",
         ],
         answer: 1,
-        why: "Graphite fire, positive void coefficient at low power, and the building design produced a large release.",
+        why: "A power surge destroyed the reactor. The lack of full containment and a fire contributed to the large release of radioactive material.",
       },
       {
         id: "w4",
@@ -606,28 +620,32 @@ export const MODULES: CourseModule[] = [
     id: "context",
     number: "08",
     title: "The energy picture",
-    dek: "Firm, dense, low-carbon heat. Cost, build time, and politics are the live arguments.",
+    dek: "Compare electricity sources by emissions, output, cost and waste over their lifetimes.",
     minutes: 12,
     lab: null,
     sections: [
       {
-        heading: "Carbon and capacity",
+        heading: "Comparing emissions and output",
         body: [
-          "The climate case is straightforward: nuclear produces large amounts of firm, low-carbon electricity on a small land footprint. IPCC lifecycle medians put nuclear around 12 g CO₂eq/kWh — comparable to wind, far below gas and coal.",
-          "U.S. nuclear capacity factor is about 92%. It is not intermittent. That is why it pairs differently with wind and solar than a gas peaker does. Energy density is the other quiet fact: a pellet of UO₂ a centimetre tall yields roughly the electricity of a tonne of coal. Mining and transport volumes collapse.",
+          "A lifecycle estimate counts greenhouse gases released during construction, fuel production, operation and decommissioning. Dividing by the electricity generated gives emissions per kilowatt-hour (kWh). This lets us compare plants of different sizes and operating lives.",
+          "The IPCC estimates used in the comparison chart give median lifecycle emissions of about 12 grams of CO₂ equivalent per kWh for nuclear power and 11 for onshore wind. Both are much lower than the figures for natural gas and coal. Individual projects vary.",
+          "A plant’s capacity factor compares its actual electricity production with what it could generate at full rated power over the same period. A 100-megawatt plant running at full power for 24 hours produces 2,400 megawatt-hours. If it produces 1,800 instead, its capacity factor for that day is 75%.",
+          "A high capacity factor means a plant produces a large share of its potential output. Nuclear plants often operate for long stretches between refueling outages. Wind and solar production depend on local weather and the time of day. Grid planners also need to know when demand peaks and what other sources are available then.",
         ],
       },
       {
-        heading: "Cost is the live debate",
+        heading: "Why construction time matters",
         body: [
-          "Where fleets were standardized — France in the 1980s, South Korea — costs were competitive. Where each plant is a first-of-a-kind under changing regulation, as in recent U.S. and U.K. builds, overruns have been severe. Overnight capital is high; fuel is cheap. Plants licensed for 60–80 years amortize that capital. SMRs are a bet that factories change the capital story.",
+          "A new nuclear plant requires substantial spending before it sells any electricity. During construction, interest accumulates on borrowed money. Delays can raise the cost of a project even when fuel prices stay the same.",
+          "Some recent projects in the United States and Europe used a design for the first time after long gaps in reactor construction. Manufacturers and construction teams had to rebuild skills and supply chains. Design changes and rework added cost and time. Repeating a design can help teams apply what they have learned, though local conditions and financing still matter.",
         ],
       },
       {
-        heading: "What a serious view includes",
+        heading: "Comparing impacts on communities",
         body: [
-          "Other real constraints: public acceptance, grid interconnection, skilled trades, cooling water (or air cooling at a performance penalty), and spent-fuel policy. Nuclear is not a panacea and it is not a unique catastrophe waiting to happen. It is a dense, low-carbon heat source with a specific engineering and political profile.",
-          "This course’s job is not to recruit you. It is to make the physics, the machines, and the tradeoffs legible — so arguments about the grid can start from the same atom.",
+          "For the same amount of electricity, the volume of spent nuclear fuel is small compared with the volume of ash from burning coal. Spent fuel needs shielding, cooling at first and isolation from people and the environment for a long time. The comparison also needs to account for mining waste from both fuel supplies.",
+          "The comparison chart includes estimates of deaths from air pollution and accidents per terawatt-hour of electricity. These estimates depend on how researchers count long-term effects. They leave out other consequences, such as displacement after an accident.",
+          "To evaluate a proposal for a particular grid, ask when the electricity is needed, how soon the plant could open, who pays if construction takes longer and how the community would manage waste.",
         ],
       },
     ],
@@ -654,7 +672,7 @@ export const MODULES: CourseModule[] = [
           "Waste has a short half-life",
         ],
         answer: 1,
-        why: "Nuclear’s ~90%+ capacity factor is why one gigawatt of nuclear energy is not the same product as one gigawatt of solar nameplate.",
+        why: "Capacity factor measures the share of possible electrical output produced over time. Two plants with the same rated power can produce different amounts of electricity each year.",
       },
       {
         id: "x3",
@@ -678,7 +696,7 @@ export const MODULES: CourseModule[] = [
           "Capacity factor of nuclear is similar to rooftop solar",
         ],
         answer: 1,
-        why: "Mass and volume are modest. Radiotoxicity over centuries to millennia is the design problem for repositories.",
+        why: "Spent fuel occupies relatively little space compared with coal ash for the same electricity output. Some of its radioactive components persist for thousands of years or longer.",
       },
     ],
   },
@@ -690,7 +708,7 @@ export const MODULE_BY_ID = Object.fromEntries(MODULES.map((m) => [m.id, m])) as
 >;
 
 export function isModuleId(id: string): id is ModuleId {
-  return id in MODULE_BY_ID;
+  return Object.hasOwn(MODULE_BY_ID, id);
 }
 
 export type GlossaryEntry = { term: string; def: string };
